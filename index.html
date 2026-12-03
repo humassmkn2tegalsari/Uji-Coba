@@ -1,490 +1,1145 @@
-// ============================================================
-// E-PRESENSI SKARIDA - Google Apps Script
-// SMKN 2 Tegalsari
-// ============================================================
-
-const SPREADSHEET_ID = '1OVh5NsmAsfxDbmoTWOuqXpCzgq7f7QJ_ZNS4t6eCJv0';
-
-/**
- * Handler untuk permintaan GET
- */
-function doGet(e) {
-  const action = e.parameter.action;
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  
-  try {
-    // === 1. LOGIKA LOGIN ===
-    if (action === 'login') {
-      const userRequest = e.parameter.user ? e.parameter.user.toString().trim().toLowerCase() : '';
-      const passRequest = e.parameter.pass ? e.parameter.pass.toString().trim() : '';
-      const userSheet = ss.getSheetByName('users');
-      
-      if (!userSheet) return createJsonResponse({ status: "error", message: "Sheet 'users' tidak ditemukan!" });
-
-      const data = userSheet.getDataRange().getValues();
-      const headers = data[0]; 
-      
-      for (let i = 1; i < data.length; i++) {
-        const sheetUser = data[i][0] ? data[i][0].toString().trim().toLowerCase() : '';
-        const sheetPass = data[i][1] ? data[i][1].toString().trim() : '';
-        
-        if (sheetUser === userRequest && sheetPass === passRequest) {
-          let userData = {};
-          headers.forEach((header, index) => {
-            let value = data[i][index];
-            if (value instanceof Date && header.toLowerCase().includes('time')) {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "HH:mm");
-            }
-            userData[header] = value;
-          });
-          
-          delete userData.password;
-          userData.username = sheetUser;
-          
-          return createJsonResponse({ status: "success", data: userData });
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5, user-scalable=yes">
+    <title>Admin Control Panel - E-Presensi Skarida</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --aero-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
         }
-      }
-      return createJsonResponse({ status: "error", message: "Username atau Password salah!" });
-    }
-
-    // === 2. LOGIKA SILENT REFRESH DATA USER ===
-    if (action === 'refreshUserData') {
-      const username = e.parameter.username ? e.parameter.username.toString().trim().toLowerCase() : '';
-      const userSheet = ss.getSheetByName('users');
-      
-      if (!userSheet) return createJsonResponse({ status: "error", message: "Sheet users tidak ditemukan" });
-      
-      const data = userSheet.getDataRange().getValues();
-      const headers = data[0];
-      
-      for (let i = 1; i < data.length; i++) {
-        const sheetUser = data[i][0] ? data[i][0].toString().trim().toLowerCase() : '';
         
-        if (sheetUser === username) {
-          let userData = {};
-          headers.forEach((header, index) => {
-            let value = data[i][index];
-            if (value instanceof Date && header.toLowerCase().includes('time')) {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "HH:mm");
-            }
-            userData[header] = value;
-          });
-          
-          delete userData.password;
-          userData.username = sheetUser;
-          
-          return createJsonResponse({ 
-            status: "success", 
-            data: userData,
-            server_time: new Date().getTime()
-          });
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top left, #f0f4ff 0%, #ffffff 40%, #fdf2f8 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: #1e293b;
         }
-      }
-      return createJsonResponse({ status: "error", message: "User tidak ditemukan" });
-    }
+        
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--aero-shadow);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .checkbox-custom {
+            transition: all 0.2s ease;
+        }
+        
+        .checkbox-custom:checked {
+            background-color: #6366f1;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+        
+        .stat-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.15);
+        }
+        
+        .filter-input {
+            transition: all 0.3s ease;
+        }
+        
+        .filter-input:focus {
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+            border-color: #6366f1;
+        }
+        
+        .table-row-hover:hover {
+            background-color: rgba(99, 102, 241, 0.05);
+            transition: background-color 0.2s ease;
+        }
+        
+        .tap-scale {
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .tap-scale:active {
+            transform: scale(0.95);
+        }
+        
+        .modal-backdrop {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        
+        .modal-slide-in {
+            animation: modalSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        @keyframes modalSlide {
+            from { opacity: 0; transform: translateY(40px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(99, 102, 241, 0.05); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.3); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.5); }
+        
+        .debug-panel {
+            background: #1e293b;
+            color: #e2e8f0;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            padding: 16px;
+            border-radius: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .debug-match { color: #10b981; }
+        .debug-no-match { color: #f43f5e; }
+        .debug-info { color: #60a5fa; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
 
-    // === 3. LOGIKA AMBIL RIWAYAT ===
-    if (action === 'getHistory') {
-      const nama = e.parameter.nama ? e.parameter.nama.toString().trim() : '';
-      let tanggalRequest = e.parameter.tanggal ? e.parameter.tanggal.toString().replace(/[\.\-]/g, '/') : '';
-      const history = [];
-      
-      const targetSheets = ['presensi_masuk', 'presensi_pulang'];
-      
-      targetSheets.forEach(sheetName => {
-        const sheet = ss.getSheetByName(sheetName);
-        if (sheet && sheet.getLastRow() > 1) {
-          const data = sheet.getDataRange().getValues();
-          const tipe = (sheetName === 'presensi_masuk' ? 'MASUK' : 'PULANG');
-          
-          for (let i = 1; i < data.length; i++) {
-            let valNama = data[i][0] ? data[i][0].toString().trim() : '';
-            let valWaktuRaw = data[i][3];
-            let valTanggalRaw = data[i][4];
+    <div class="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/10 rounded-full blur-[100px] -z-10 animate-pulse"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-pink-500/10 rounded-full blur-[100px] -z-10"></div>
+
+    <!-- LOGIN PAGE -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center p-6">
+        <div class="glass-card rounded-[3rem] p-10 w-full max-w-md shadow-2xl animate-fade-in relative overflow-hidden">
+            <div class="absolute top-0 right-0 p-8 opacity-5"><i data-lucide="shield" class="w-32 h-32"></i></div>
+            <div class="text-center mb-8 space-y-4">
+                <div class="w-32 h-32 flex items-center justify-center mx-auto animate-float">
+                    <img src="https://lh3.googleusercontent.com/d/15zyF01OHtEgTl8p6bvEkz7xw30ByE2en" 
+                         alt="Logo Sekolah" 
+                         class="w-full h-full object-contain drop-shadow-2xl"
+                         onerror="this.src='https://ui-avatars.com/api/?name=SMK&background=6366f1&color=fff'">
+                </div>
+                <div class="space-y-1">
+                    <h1 class="text-3xl font-black gradient-text tracking-tighter">Admin Panel</h1>
+                    <p class="text-slate-400 text-[11px] font-bold tracking-widest uppercase">E-Presensi Skarida</p>
+                </div>
+            </div>
+            <div class="space-y-6">
+                <div class="relative group">
+                    <i data-lucide="user" class="absolute left-5 top-5 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors"></i>
+                    <input type="text" id="adminUser" 
+                           class="w-full pl-14 pr-6 py-5 bg-white/30 border border-white/20 rounded-2xl text-sm font-bold focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none" 
+                           placeholder="Username Admin">
+                </div>
+                <div class="relative group">
+                    <i data-lucide="lock" class="absolute left-5 top-5 w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors"></i>
+                    <input type="password" id="adminPass" 
+                           class="w-full pl-14 pr-6 py-5 bg-white/30 border border-white/20 rounded-2xl text-sm font-bold focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none" 
+                           placeholder="Password Keamanan">
+                </div>
+                <button onclick="handleAdminLogin()" id="btnLogin"
+                        class="tap-scale w-full py-5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-[2rem] font-black text-sm tracking-[0.2em] shadow-xl shadow-indigo-500/20 uppercase transition-all">
+                    Masuk Dashboard
+                </button>
+                <div id="loginError" class="hidden bg-rose-50 border border-rose-200 text-rose-600 px-4 py-3 rounded-2xl text-sm text-center font-bold"></div>
+            </div>
+            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest opacity-60 text-center mt-6">Dikembangkan oleh Humas SMKN 2 Tegalsari</p>
+        </div>
+    </div>
+
+    <!-- DASHBOARD PAGE -->
+    <div id="dashboardPage" class="hidden animate-fade-in pb-12">
+        <div class="glass-card rounded-[2rem] p-6 mb-6 sticky top-4 z-50">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
+                        <i data-lucide="layout-dashboard" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-black text-slate-800">Dashboard Admin</h1>
+                        <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Rekapitulasi Presensi Siswa</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="openNotifModal()" 
+                            class="tap-scale px-4 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-amber-500/30 flex items-center gap-2 transition-all">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Edit Notifikasi</span>
+                    </button>
+                    <button onclick="handleLogout()" 
+                            class="tap-scale px-4 py-3 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center gap-2 transition-all">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Logout</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="glass-card stat-card rounded-[2rem] p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Total Siswa</p>
+                        <h3 class="text-3xl font-black gradient-text" id="totalSiswa">-</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center">
+                        <i data-lucide="users" class="w-6 h-6 text-blue-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card stat-card rounded-[2rem] p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Total Masuk</p>
+                        <h3 class="text-3xl font-black text-emerald-600" id="totalMasuk">-</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center">
+                        <i data-lucide="log-in" class="w-6 h-6 text-emerald-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card stat-card rounded-[2rem] p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Total Pulang</p>
+                        <h3 class="text-3xl font-black text-rose-600" id="totalPulang">-</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-rose-500/10 rounded-2xl flex items-center justify-center">
+                        <i data-lucide="log-out" class="w-6 h-6 text-rose-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card stat-card rounded-[2rem] p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Total Izin</p>
+                        <h3 class="text-3xl font-black text-amber-600" id="totalIzin">-</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-amber-500/10 rounded-2xl flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-6 h-6 text-amber-600"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="glass-card rounded-[2rem] p-6 mb-6">
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 bg-indigo-500/10 rounded-xl flex items-center justify-center">
+                    <i data-lucide="filter" class="w-4 h-4 text-indigo-600"></i>
+                </div>
+                <h2 class="text-sm font-black text-slate-800 uppercase tracking-wider">Filter Data</h2>
+                <div class="ml-auto flex items-center gap-2">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="showAllData" onchange="toggleShowAllData()" 
+                               class="w-4 h-4 rounded checkbox-custom">
+                        <span class="text-[10px] font-black text-slate-600 uppercase tracking-wider">Tampilkan Semua Data</span>
+                    </label>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">Tanggal Mulai</label>
+                    <input type="date" id="filterTanggalMulai" 
+                           class="filter-input w-full px-4 py-3 bg-white/50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:bg-white focus:border-indigo-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed">
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">Tanggal Akhir</label>
+                    <input type="date" id="filterTanggalAkhir" 
+                           class="filter-input w-full px-4 py-3 bg-white/50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:bg-white focus:border-indigo-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed">
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">Cari Nama</label>
+                    <div class="relative">
+                        <i data-lucide="search" class="absolute left-3 top-3.5 w-4 h-4 text-slate-400"></i>
+                        <input type="text" id="filterNama" 
+                               class="filter-input w-full pl-10 pr-4 py-3 bg-white/50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:bg-white focus:border-indigo-500 focus:outline-none" 
+                               placeholder="Cari nama siswa...">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">Filter Kelas</label>
+                    <select id="filterKelas" 
+                            class="filter-input w-full px-4 py-3 bg-white/50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer">
+                        <option value="">Semua Kelas</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">Filter Jurusan</label>
+                    <select id="filterJurusan" 
+                            class="filter-input w-full px-4 py-3 bg-white/50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer">
+                        <option value="">Semua Jurusan</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-4 flex justify-between">
+                <button onclick="toggleDebugPanel()" 
+                        class="tap-scale px-6 py-3 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center gap-2 transition-colors">
+                    <i data-lucide="bug" class="w-4 h-4"></i>
+                    <span id="debugBtnText">Tampilkan Debug</span>
+                </button>
+                <button onclick="resetFilters()" 
+                        class="tap-scale px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center gap-2 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    Reset Filter
+                </button>
+            </div>
+        </div>
+
+        <!-- Debug Panel -->
+        <div id="debugPanel" class="hidden glass-card rounded-[2rem] p-6 mb-6">
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 bg-rose-500/10 rounded-xl flex items-center justify-center">
+                    <i data-lucide="bug" class="w-4 h-4 text-rose-600"></i>
+                </div>
+                <h2 class="text-sm font-black text-slate-800 uppercase tracking-wider">Debug Mode - Data Pencocokan</h2>
+            </div>
+            <div id="debugContent" class="debug-panel">
+                Klik "Tampilkan Debug" untuk melihat data pencocokan...
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="glass-card rounded-[2rem] p-6 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="selectAll()" 
+                            class="tap-scale px-4 py-2.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2 transition-colors">
+                        <i data-lucide="check-square" class="w-4 h-4"></i>
+                        Pilih Semua
+                    </button>
+                    <button onclick="deselectAll()" 
+                            class="tap-scale px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2 transition-colors">
+                        <i data-lucide="square" class="w-4 h-4"></i>
+                        Batal Pilih
+                    </button>
+                    <div class="glass-card px-4 py-2 rounded-xl">
+                        <span class="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
+                            Terpilih: <span id="selectedCount" class="font-black text-indigo-600">0</span> siswa
+                        </span>
+                    </div>
+                </div>
+                <button onclick="exportToExcel()" 
+                        class="tap-scale px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2 transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Export Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="glass-card rounded-[2.5rem] p-6 shadow-xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b-2 border-slate-200">
+                            <th class="text-left py-4 px-3 w-12">
+                                <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()" 
+                                       class="w-5 h-5 rounded checkbox-custom cursor-pointer">
+                            </th>
+                            <th class="text-left py-4 px-3 text-[9px] font-black text-slate-500 uppercase tracking-widest">No</th>
+                            <th class="text-left py-4 px-3 text-[9px] font-black text-slate-500 uppercase tracking-widest">Nama</th>
+                            <th class="text-left py-4 px-3 text-[9px] font-black text-slate-500 uppercase tracking-widest">Kelas</th>
+                            <th class="text-left py-4 px-3 text-[9px] font-black text-slate-500 uppercase tracking-widest">Jurusan</th>
+                            <th class="text-center py-4 px-3 text-[9px] font-black text-emerald-600 uppercase tracking-widest">Masuk</th>
+                            <th class="text-center py-4 px-3 text-[9px] font-black text-rose-600 uppercase tracking-widest">Pulang</th>
+                            <th class="text-center py-4 px-3 text-[9px] font-black text-amber-600 uppercase tracking-widest">Sakit</th>
+                            <th class="text-center py-4 px-3 text-[9px] font-black text-amber-600 uppercase tracking-widest">Izin</th>
+                            <th class="text-center py-4 px-3 text-[9px] font-black text-amber-600 uppercase tracking-widest">Force</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100">
+                        <tr>
+                            <td colspan="10" class="py-12 text-center">
+                                <div class="flex flex-col items-center justify-center space-y-4">
+                                    <div class="relative w-16 h-16">
+                                        <div class="absolute inset-0 border-4 border-indigo-500/10 rounded-full"></div>
+                                        <div class="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin"></div>
+                                    </div>
+                                    <p class="text-sm font-bold text-slate-400 animate-pulse uppercase tracking-widest">Memuat Data...</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="hidden py-12 text-center">
+                <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="inbox" class="w-10 h-10 text-slate-400"></i>
+                </div>
+                <p class="text-slate-500 text-sm font-bold uppercase tracking-widest">Tidak ada data yang sesuai filter</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION MODAL -->
+    <div id="notifModal" class="hidden fixed inset-0 z-[200] modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg rounded-[2.5rem] overflow-hidden modal-slide-in bg-white/95">
+            <div class="bg-gradient-to-r from-amber-500 to-orange-500 p-6 relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-32 h-32 bg-white/10 rounded-full"></div>
+                <div class="relative flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
+                            <i data-lucide="bell" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-black text-white tracking-tight">Edit Notifikasi</h2>
+                            <p class="text-[10px] font-bold text-white/80 uppercase tracking-widest">Pengaturan Pesan</p>
+                        </div>
+                    </div>
+                    <button onclick="closeNotifModal()" 
+                            class="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-xl flex items-center justify-center transition-colors">
+                        <i data-lucide="x" class="w-5 h-5 text-white"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-5">
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">Status Notifikasi</label>
+                    <select id="notifStatus" 
+                            class="w-full px-4 py-3 bg-white/50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:border-amber-500 focus:outline-none cursor-pointer">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">Pesan Notifikasi</label>
+                    <textarea id="notifPesan" rows="4" maxlength="200"
+                              class="w-full px-4 py-3 bg-white/50 border-2 border-slate-200 rounded-2xl text-sm font-bold focus:border-amber-500 focus:outline-none resize-none" 
+                              placeholder="Masukkan pesan notifikasi..."></textarea>
+                    <p class="text-[9px] text-slate-400 font-bold text-right mt-1"><span id="charCount">0</span>/200 karakter</p>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="closeNotifModal()" 
+                            class="tap-scale flex-1 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-black text-xs uppercase tracking-widest transition-colors">
+                        Batal
+                    </button>
+                    <button onclick="saveNotif()" 
+                            class="tap-scale flex-1 py-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-amber-500/30 transition-all">
+                        Simpan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed top-6 inset-x-4 z-[300] flex justify-center transform transition-all duration-300 pointer-events-none">
+        <div id="toastContent" class="glass-card bg-white/95 border px-6 py-4 rounded-3xl shadow-2xl flex items-center gap-3 pointer-events-auto">
+            <i id="toastIcon" data-lucide="check-circle" class="w-5 h-5"></i>
+            <span id="toastMessage" class="font-bold text-sm tracking-tight text-slate-700">Pesan</span>
+        </div>
+    </div>
+
+    <script>
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzCC9ehP-MqTDlJ482w5Q7GQSxSo4-Z_dScPmIKKuyP5B7TYQloaR3diAic5ujm4fdc/exec";
+        
+        let currentUser = null;
+        let allStudents = [];
+        let allMasukData = [];
+        let allPulangData = [];
+        let allIzinData = [];
+        let filteredData = [];
+        let selectedStudents = new Set();
+        let isLoading = false;
+        let showAllData = false;
+        let debugMode = false;
+        let debugLog = [];
+
+        lucide.createIcons();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const textarea = document.getElementById('notifPesan');
+            if (textarea) {
+                textarea.addEventListener('input', (e) => {
+                    document.getElementById('charCount').innerText = e.target.value.length;
+                });
+            }
             
-            let valTanggalStr = valTanggalRaw instanceof Date 
-              ? Utilities.formatDate(valTanggalRaw, Session.getScriptTimeZone(), "dd/MM/yyyy") 
-              : valTanggalRaw.toString().trim().replace(/[\.\-]/g, '/');
+            const today = new Date();
+            const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+            document.getElementById('filterTanggalMulai').valueAsDate = oneYearAgo;
+            document.getElementById('filterTanggalAkhir').valueAsDate = today;
+        });
 
-            let valWaktuStr = valWaktuRaw instanceof Date 
-              ? Utilities.formatDate(valWaktuRaw, Session.getScriptTimeZone(), "HH:mm:ss") 
-              : valWaktuRaw.toString().trim();
-
-            if (valNama === nama && valTanggalStr === tanggalRequest) {
-              history.push({
-                waktu: valWaktuStr,
-                jarak: data[i][6] ? data[i][6].toString() : "",
-                tipe: tipe
-              });
-            }
-          }
+        // ============ HELPER FUNCTIONS ============
+        
+        function normalizeName(name) {
+            if (!name) return '';
+            return name.toString().trim().toLowerCase().replace(/\s+/g, ' ');
         }
-      });
 
-      const izinSheet = ss.getSheetByName('izin');
-      if (izinSheet && izinSheet.getLastRow() > 1) {
-        const izinData = izinSheet.getDataRange().getValues();
-        for (let i = 1; i < izinData.length; i++) {
-          let valNama = izinData[i][1] ? izinData[i][1].toString().trim() : '';
-          let valTanggalRaw = izinData[i][5];
-          
-          let valTanggalStr = valTanggalRaw instanceof Date 
-            ? Utilities.formatDate(valTanggalRaw, Session.getScriptTimeZone(), "dd/MM/yyyy") 
-            : valTanggalRaw.toString().trim().replace(/[\.\-]/g, '/');
+        // Fungsi pencocokan nama yang SANGAT FLEKSIBEL
+        function isNameMatch(presensiNama, presensiKelas, studentNama, studentKelas) {
+            const pName = normalizeName(presensiNama);
+            const pKelas = normalizeName(presensiKelas);
+            const sName = normalizeName(studentNama);
+            const sKelas = normalizeName(studentKelas);
+            
+            if (!pName || !sName) return false;
+            
+            // 1. Exact match nama dan kelas
+            if (pName === sName && pKelas === sKelas) return true;
+            
+            // 2. Nama presensi mengandung nama student (kelas sama)
+            if (pName.includes(sName) && pKelas === sKelas) return true;
+            
+            // 3. Nama student mengandung nama presensi (kelas sama)
+            if (sName.includes(pName) && pKelas === sKelas) return true;
+            
+            // 4. Cocokkan nama depan dengan kelas sama
+            const pFirstName = pName.split(' ')[0];
+            const sFirstName = sName.split(' ')[0];
+            if (pFirstName === sFirstName && pKelas === sKelas && pFirstName.length > 2) return true;
+            
+            // 5. Strip kelas yang mungkin menempel di nama presensi
+            const pNameWithoutClass = pName.replace(/\s+[a-z]\s*$/i, '').trim();
+            if (pNameWithoutClass === sName && pKelas === sKelas) return true;
+            if (sName.includes(pNameWithoutClass) && pKelas === sKelas) return true;
+            
+            // 6. COCOKKAN NAMA SAJA (tanpa kelas) - FALLBACK
+            if (pName === sName) return true;
+            if (pName.includes(sName) || sName.includes(pName)) return true;
+            
+            return false;
+        }
 
-          let valWaktuStr = izinData[i][4] instanceof Date 
-            ? Utilities.formatDate(izinData[i][4], Session.getScriptTimeZone(), "HH:mm:ss") 
-            : izinData[i][4].toString().trim();
+        function parseDate(dateStr) {
+            if (!dateStr) return null;
+            if (dateStr instanceof Date) {
+                const d = new Date(dateStr);
+                d.setHours(0, 0, 0, 0);
+                return d;
+            }
+            try {
+                const str = dateStr.toString().trim();
+                const parts = str.split(/[\/\-]/);
+                if (parts.length === 3) {
+                    if (parts[0].length === 2 && parts[1].length === 2 && parts[2].length === 4) {
+                        const d = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+                        d.setHours(0, 0, 0, 0);
+                        return d;
+                    }
+                    if (parts[0].length === 4) {
+                        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                        d.setHours(0, 0, 0, 0);
+                        return d;
+                    }
+                }
+            } catch (e) {
+                console.error('Error parsing date:', dateStr, e);
+            }
+            return null;
+        }
 
-          if (valNama === nama && valTanggalStr === tanggalRequest) {
-            history.push({
-              waktu: valWaktuStr,
-              jenis_izin: izinData[i][7] ? izinData[i][7].toString() : "",
-              keterangan: izinData[i][8] ? izinData[i][8].toString() : "",
-              foto_url: izinData[i][9] ? izinData[i][9].toString() : "",
-              tipe: "IZIN"
+        function isDateInRange(dateStr, startDate, endDate) {
+            if (showAllData) return true;
+            if (!startDate && !endDate) return true;
+            const date = parseDate(dateStr);
+            if (!date) return false;
+            
+            if (startDate) {
+                const start = new Date(startDate);
+                start.setHours(0, 0, 0, 0);
+                if (date < start) return false;
+            }
+            if (endDate) {
+                const end = new Date(endDate);
+                end.setHours(0, 0, 0, 0);
+                if (date > end) return false;
+            }
+            return true;
+        }
+
+        // ============ DEBUG FUNCTIONS ============
+        
+        function toggleDebugPanel() {
+            debugMode = !debugMode;
+            const panel = document.getElementById('debugPanel');
+            const btnText = document.getElementById('debugBtnText');
+            
+            if (debugMode) {
+                panel.classList.remove('hidden');
+                btnText.textContent = 'Sembunyikan Debug';
+                generateDebugReport();
+            } else {
+                panel.classList.add('hidden');
+                btnText.textContent = 'Tampilkan Debug';
+            }
+            lucide.createIcons();
+        }
+
+        function generateDebugReport() {
+            const namaFilter = document.getElementById('filterNama').value.toLowerCase();
+            const kelasFilter = document.getElementById('filterKelas').value;
+            
+            let report = '';
+            report += `<span class="debug-info">=== DEBUG REPORT ===</span>\n`;
+            report += `<span class="debug-info">Filter Nama: "${namaFilter}" | Kelas: "${kelasFilter}"</span>\n`;
+            report += `<span class="debug-info">Show All Data: ${showAllData}</span>\n\n`;
+            
+            report += `<span class="debug-info">=== DATA MENTAH ===</span>\n`;
+            report += `Total Students: ${allStudents.length}\n`;
+            report += `Total Masuk Records: ${allMasukData.length}\n`;
+            report += `Total Pulang Records: ${allPulangData.length}\n`;
+            report += `Total Izin Records: ${allIzinData.length}\n\n`;
+            
+            if (allMasukData.length > 0) {
+                report += `<span class="debug-info">=== SAMPLE MASUK DATA (3 pertama) ===</span>\n`;
+                allMasukData.slice(0, 3).forEach((m, i) => {
+                    report += `${i+1}. Nama: "${m.Nama}" | Kelas: "${m.Kelas}" | Tanggal: "${m.Tanggal}"\n`;
+                });
+                report += `\n`;
+            }
+            
+            if (allStudents.length > 0) {
+                report += `<span class="debug-info">=== SAMPLE STUDENT DATA (3 pertama) ===</span>\n`;
+                allStudents.slice(0, 3).forEach((s, i) => {
+                    report += `${i+1}. Nama: "${s.nama}" | Kelas: "${s.kelas}" | Jurusan: "${s.jurusan}"\n`;
+                });
+                report += `\n`;
+            }
+            
+            // Debug untuk siswa yang difilter
+            const filteredStudents = allStudents.filter(s => {
+                const matchNama = !namaFilter || s.nama.toLowerCase().includes(namaFilter);
+                const matchKelas = !kelasFilter || s.kelas === kelasFilter;
+                return matchNama && matchKelas;
             });
-          }
-        }
-      }
-
-      history.sort((a, b) => b.waktu.localeCompare(a.waktu));
-      return createJsonResponse({ status: "success", data: history });
-    }
-
-    // === 4. LOGIKA AMBIL NOTIFIKASI POPUP ===
-    if (action === 'getNotif') {
-      const notifSheet = ss.getSheetByName('notif');
-      
-      if (!notifSheet) {
-        return createJsonResponse({ status: "success", data: { status: "Nonaktif", pesan: "" } });
-      }
-
-      const data = notifSheet.getDataRange().getValues();
-      
-      if (data.length > 1) {
-        const notifStatus = data[1][0] ? data[1][0].toString().trim() : 'Nonaktif';
-        const notifPesan = data[1][1] ? data[1][1].toString().trim() : '';
-        
-        return createJsonResponse({ 
-          status: "success", 
-          data: { 
-            status: notifStatus, 
-            pesan: notifPesan 
-          } 
-        });
-      }
-      
-      return createJsonResponse({ status: "success", data: { status: "Nonaktif", pesan: "" } });
-    }
-    
-    // === 5. LOGIKA AMBIL SEMUA USERS (untuk Admin Panel) ===
-    if (action === 'getUsers') {
-      const userSheet = ss.getSheetByName('users');
-      
-      if (!userSheet) {
-        return createJsonResponse({ status: "error", message: "Sheet 'users' tidak ditemukan!" });
-      }
-      
-      const data = userSheet.getDataRange().getValues();
-      const headers = data[0];
-      const users = [];
-      
-      for (let i = 1; i < data.length; i++) {
-        let userData = {};
-        headers.forEach((header, index) => {
-          let value = data[i][index];
-          if (value instanceof Date && header.toLowerCase().includes('time')) {
-            value = Utilities.formatDate(value, Session.getScriptTimeZone(), "HH:mm");
-          }
-          userData[header] = value;
-        });
-        delete userData.password;
-        users.push(userData);
-      }
-      
-      return createJsonResponse({ status: "success", data: users });
-    }
-
-    // === 6. LOGIKA AMBIL SEMUA DATA DARI LogAbsenMasuk ===
-    if (action === 'getMasuk') {
-      // Coba sheet LogAbsenMasuk dulu, fallback ke presensi_masuk
-      let sheet = ss.getSheetByName('LogAbsenMasuk');
-      if (!sheet) sheet = ss.getSheetByName('presensi_masuk');
-      
-      if (!sheet) {
-        return createJsonResponse({ status: "success", data: [] });
-      }
-      
-      const data = sheet.getDataRange().getValues();
-      const headers = data[0];
-      const result = [];
-      
-      for (let i = 1; i < data.length; i++) {
-        // Skip baris kosong
-        if (!data[i][0] && !data[i][1]) continue;
-        
-        let rowData = {};
-        headers.forEach((header, index) => {
-          let value = data[i][index];
-          
-          if (value instanceof Date) {
-            const headerLower = header.toString().toLowerCase();
-            if (headerLower.includes('waktu') || headerLower === 'timestamp') {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "HH:mm:ss");
-            } else if (headerLower.includes('tanggal')) {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy");
-            } else if (headerLower.includes('backup')) {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm");
+            
+            if (filteredStudents.length > 0) {
+                report += `<span class="debug-info">=== PENCOCOKAN UNTUK SISWA FILTERED ===</span>\n`;
+                filteredStudents.forEach(student => {
+                    report += `\n<span class="debug-info">--- ${student.nama} (Kelas: ${student.kelas}) ---</span>\n`;
+                    
+                    const masukMatches = allMasukData.filter(m => {
+                        const match = isNameMatch(m.Nama, m.Kelas, student.nama, student.kelas);
+                        return match;
+                    });
+                    
+                    report += `Masuk matches: ${masukMatches.length}\n`;
+                    if (masukMatches.length > 0 && masukMatches.length <= 5) {
+                        masukMatches.forEach((m, i) => {
+                            report += `  ${i+1}. "${m.Nama}" | "${m.Kelas}" | ${m.Tanggal}\n`;
+                        });
+                    } else if (masukMatches.length > 5) {
+                        report += `  (dan ${masukMatches.length - 5} lainnya...)\n`;
+                    }
+                    
+                    const pulangMatches = allPulangData.filter(p => {
+                        return isNameMatch(p.Nama, p.Kelas, student.nama, student.kelas);
+                    });
+                    report += `Pulang matches: ${pulangMatches.length}\n`;
+                    
+                    const izinMatches = allIzinData.filter(i => {
+                        return isNameMatch(i.Nama, i.Kelas, student.nama, student.kelas);
+                    });
+                    report += `Izin matches: ${izinMatches.length}\n`;
+                });
             }
-          }
-          
-          rowData[header] = value;
-        });
-        
-        result.push(rowData);
-      }
-      
-      return createJsonResponse({ status: "success", data: result });
-    }
-
-    // === 7. LOGIKA AMBIL SEMUA DATA DARI LogAbsenPulang ===
-    if (action === 'getPulang') {
-      let sheet = ss.getSheetByName('LogAbsenPulang');
-      if (!sheet) sheet = ss.getSheetByName('presensi_pulang');
-      
-      if (!sheet) {
-        return createJsonResponse({ status: "success", data: [] });
-      }
-      
-      const data = sheet.getDataRange().getValues();
-      const headers = data[0];
-      const result = [];
-      
-      for (let i = 1; i < data.length; i++) {
-        if (!data[i][0] && !data[i][1]) continue;
-        
-        let rowData = {};
-        headers.forEach((header, index) => {
-          let value = data[i][index];
-          
-          if (value instanceof Date) {
-            const headerLower = header.toString().toLowerCase();
-            if (headerLower.includes('waktu') || headerLower === 'timestamp') {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "HH:mm:ss");
-            } else if (headerLower.includes('tanggal')) {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy");
-            } else if (headerLower.includes('backup')) {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm");
-            }
-          }
-          
-          rowData[header] = value;
-        });
-        
-        result.push(rowData);
-      }
-      
-      return createJsonResponse({ status: "success", data: result });
-    }
-
-    // === 8. LOGIKA AMBIL SEMUA DATA DARI LogIzin ===
-    if (action === 'getIzin') {
-      let sheet = ss.getSheetByName('LogIzin');
-      if (!sheet) sheet = ss.getSheetByName('izin');
-      
-      if (!sheet) {
-        return createJsonResponse({ status: "success", data: [] });
-      }
-      
-      const data = sheet.getDataRange().getValues();
-      const headers = data[0];
-      const result = [];
-      
-      for (let i = 1; i < data.length; i++) {
-        if (!data[i][0] && !data[i][1]) continue;
-        
-        let rowData = {};
-        headers.forEach((header, index) => {
-          let value = data[i][index];
-          
-          if (value instanceof Date) {
-            const headerLower = header.toString().toLowerCase();
-            if (headerLower.includes('waktu') || headerLower === 'timestamp') {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm:ss");
-            } else if (headerLower.includes('tanggal')) {
-              value = Utilities.formatDate(value, Session.getScriptTimeZone(), "dd/MM/yyyy");
-            }
-          }
-          
-          rowData[header] = value;
-        });
-        
-        result.push(rowData);
-      }
-      
-      return createJsonResponse({ status: "success", data: result });
-    }
-    
-    return createJsonResponse({ status: "error", message: "Action tidak dikenali: " + action });
-    
-  } catch (err) {
-    return createJsonResponse({ status: "error", message: "Error di doGet: " + err.toString() });
-  }
-}
-
-/**
- * Handler untuk permintaan POST
- */
-function doPost(e) {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  
-  try {
-    const jsonData = JSON.parse(e.postData.contents);
-    
-    // === HANDLE UPDATE NOTIFIKASI ===
-    if (jsonData.action === "updateNotif") {
-      let notifSheet = ss.getSheetByName("notif");
-      
-      if (!notifSheet) {
-        notifSheet = ss.insertSheet("notif");
-        notifSheet.appendRow(["Status", "Pesan"]);
-        notifSheet.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#f59e0b").setFontColor("#ffffff");
-        notifSheet.appendRow(["Nonaktif", ""]);
-      }
-      
-      const status = jsonData.status || "Nonaktif";
-      const pesan = jsonData.pesan || "";
-      
-      notifSheet.getRange(2, 1).setValue(status);
-      notifSheet.getRange(2, 2).setValue(pesan);
-      
-      return createJsonResponse({ status: "success", message: "Notifikasi berhasil diperbarui" });
-    }
-    
-    // === HANDLE IZIN ===
-    if (jsonData.action === "izin") {
-      let izinSheet = ss.getSheetByName("LogIzin");
-      if (!izinSheet) {
-        izinSheet = ss.insertSheet("LogIzin");
-        izinSheet.appendRow(["Timestamp", "Nama", "Kelas", "Jurusan", "Waktu", "Tanggal", "Koordinat", "Jenis Izin", "Keterangan", "Foto URL"]);
-        izinSheet.getRange(1, 1, 1, 10).setFontWeight("bold").setBackground("#f59e0b").setFontColor("#ffffff");
-        izinSheet.setFrozenRows(1);
-      }
-      
-      const dataIzin = izinSheet.getDataRange().getValues();
-      const namaUser = jsonData.nama.toString().trim();
-      const tanggalHariIni = jsonData.tanggal.toString().replace(/[\.\-]/g, '/');
-      
-      for (let i = 1; i < dataIzin.length; i++) {
-        const namaSheet = dataIzin[i][1] ? dataIzin[i][1].toString().trim() : '';
-        const tanggalSheet = dataIzin[i][5];
-        let tanggalSheetStr = tanggalSheet instanceof Date 
-          ? Utilities.formatDate(tanggalSheet, Session.getScriptTimeZone(), "dd/MM/yyyy")
-          : tanggalSheet.toString().trim().replace(/[\.\-]/g, '/');
-        
-        if (namaSheet === namaUser && tanggalSheetStr === tanggalHariIni) {
-          return createJsonResponse({ 
-            status: "error", 
-            message: "Anda sudah mengajukan izin hari ini. Hanya 1 izin yang diperbolehkan per hari." 
-          });
+            
+            document.getElementById('debugContent').innerHTML = report;
         }
-      }
-      
-      let fotoUrl = "";
-      if (jsonData.foto) {
-        try {
-          fotoUrl = saveImageToDrive(jsonData.foto, jsonData.nama, jsonData.tanggal, jsonData.foto_nama || "dokumen");
-        } catch (uploadError) {
-          console.error("Gagal upload foto:", uploadError);
-          fotoUrl = "Gagal upload: " + uploadError.toString();
+
+        // ============ TOGGLE SHOW ALL DATA ============
+        
+        function toggleShowAllData() {
+            showAllData = document.getElementById('showAllData').checked;
+            const tanggalMulai = document.getElementById('filterTanggalMulai');
+            const tanggalAkhir = document.getElementById('filterTanggalAkhir');
+            
+            if (showAllData) {
+                tanggalMulai.disabled = true;
+                tanggalAkhir.disabled = true;
+                showToast('Menampilkan semua data (tanpa filter tanggal)', 'success');
+            } else {
+                tanggalMulai.disabled = false;
+                tanggalAkhir.disabled = false;
+            }
+            
+            applyFilters();
         }
-      }
-      
-      izinSheet.appendRow([
-        new Date(), jsonData.nama, jsonData.kelas, jsonData.jurusan, 
-        jsonData.waktu, jsonData.tanggal, jsonData.koordinat, 
-        jsonData.jenis_izin || "", jsonData.keterangan || "", fotoUrl
-      ]);
-      return createJsonResponse({ status: "success", message: "Izin berhasil disimpan" });
-    }
-    
-    // === HANDLE PRESENSI ===
-    const tipe = jsonData.tipe || "MASUK"; 
-    let sheetName = (tipe === "PULANG") ? "LogAbsenPulang" : "LogAbsenMasuk";
-    let targetSheet = ss.getSheetByName(sheetName);
-    
-    if (!targetSheet) {
-      targetSheet = ss.insertSheet(sheetName);
-      targetSheet.appendRow(["Nama", "Kelas", "Jurusan", "Waktu", "Tanggal", "Koordinat", "Jarak", "Backup Time"]);
-      targetSheet.getRange(1, 1, 1, 8).setFontWeight("bold").setBackground("#10b981").setFontColor("#ffffff");
-      targetSheet.setFrozenRows(1);
-    }
-    
-    let cleanDate = jsonData.tanggal.toString().replace(/[\.\-]/g, '/');
 
-    const dataPresensi = targetSheet.getDataRange().getValues();
-    const namaUserPresensi = jsonData.nama.toString().trim();
-    
-    for (let i = 1; i < dataPresensi.length; i++) {
-      const namaSheet = dataPresensi[i][0] ? dataPresensi[i][0].toString().trim() : '';
-      const tanggalSheet = dataPresensi[i][4];
-      let tanggalSheetStr = tanggalSheet instanceof Date 
-        ? Utilities.formatDate(tanggalSheet, Session.getScriptTimeZone(), "dd/MM/yyyy")
-        : tanggalSheet.toString().trim().replace(/[\.\-]/g, '/');
-      
-      if (namaSheet === namaUserPresensi && tanggalSheetStr === cleanDate) {
-        return createJsonResponse({ 
-          status: "error", 
-          message: `Anda sudah melakukan presensi ${tipe} hari ini!` 
+        // ============ LOGIN ============
+        
+        async function handleAdminLogin() {
+            const username = document.getElementById('adminUser').value.trim();
+            const password = document.getElementById('adminPass').value.trim();
+            const errorDiv = document.getElementById('loginError');
+            const btn = document.getElementById('btnLogin');
+            
+            if (!username || !password) {
+                showToast('Mohon isi username dan password', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="animate-pulse">Menghubungkan...</span>';
+            errorDiv.classList.add('hidden');
+
+            try {
+                const response = await fetch(`${GOOGLE_SCRIPT_URL}?action=login&user=${encodeURIComponent(username)}&pass=${encodeURIComponent(password)}`);
+                const result = await response.json();
+                
+                if (result.status === 'success' && result.data && result.data.kelas === 'Admin') {
+                    currentUser = result.data;
+                    document.getElementById('loginPage').classList.add('hidden');
+                    document.getElementById('dashboardPage').classList.remove('hidden');
+                    await loadAllData();
+                    showToast('Login berhasil', 'success');
+                } else {
+                    errorDiv.textContent = result.message || 'Username atau password salah, atau bukan akun admin!';
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                errorDiv.textContent = 'Terjadi kesalahan koneksi.';
+                errorDiv.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Masuk Dashboard';
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            allStudents = [];
+            allMasukData = [];
+            allPulangData = [];
+            allIzinData = [];
+            filteredData = [];
+            selectedStudents.clear();
+            document.getElementById('dashboardPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('adminUser').value = '';
+            document.getElementById('adminPass').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+            showToast('Berhasil Logout', 'success');
+        }
+
+        // ============ LOAD DATA ============
+        
+        async function loadAllData() {
+            if (isLoading) return;
+            isLoading = true;
+            
+            try {
+                const [usersRes, masukRes, pulangRes, izinRes] = await Promise.all([
+                    fetch(`${GOOGLE_SCRIPT_URL}?action=getUsers&_t=${Date.now()}`),
+                    fetch(`${GOOGLE_SCRIPT_URL}?action=getMasuk&_t=${Date.now()}`),
+                    fetch(`${GOOGLE_SCRIPT_URL}?action=getPulang&_t=${Date.now()}`),
+                    fetch(`${GOOGLE_SCRIPT_URL}?action=getIzin&_t=${Date.now()}`)
+                ]);
+
+                const users = await usersRes.json();
+                const masuk = await masukRes.json();
+                const pulang = await pulangRes.json();
+                const izin = await izinRes.json();
+
+                console.log('=== DEBUG DATA ===');
+                console.log('Users:', users);
+                console.log('Masuk:', masuk);
+                console.log('Pulang:', pulang);
+                console.log('Izin:', izin);
+
+                allStudents = users.data ? users.data.filter(u => u.kelas !== 'Admin') : [];
+                allMasukData = masuk.data || [];
+                allPulangData = pulang.data || [];
+                allIzinData = izin.data || [];
+                
+                console.log('Students count:', allStudents.length);
+                console.log('Masuk count:', allMasukData.length);
+                console.log('Pulang count:', allPulangData.length);
+                console.log('Izin count:', allIzinData.length);
+                
+                if (allMasukData.length > 0) {
+                    console.log('Sample masuk data:', allMasukData[0]);
+                    console.log('Sample masuk keys:', Object.keys(allMasukData[0]));
+                }
+                if (allIzinData.length > 0) {
+                    console.log('Sample izin data:', allIzinData[0]);
+                    console.log('Sample izin keys:', Object.keys(allIzinData[0]));
+                }
+                if (allStudents.length > 0) {
+                    console.log('Sample student:', allStudents[0]);
+                }
+
+                populateFilters();
+                applyFilters();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showToast('Gagal memuat data.', 'error');
+                document.getElementById('tableBody').innerHTML = `
+                    <tr><td colspan="10" class="py-12 text-center">
+                        <div class="flex flex-col items-center justify-center space-y-4">
+                            <div class="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center">
+                                <i data-lucide="alert-circle" class="w-8 h-8 text-rose-600"></i>
+                            </div>
+                            <p class="text-rose-600 text-sm font-bold">Gagal memuat data</p>
+                            <button onclick="loadAllData()" class="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold">Coba Lagi</button>
+                        </div>
+                    </td></tr>`;
+                lucide.createIcons();
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        function populateFilters() {
+            const kelasSet = new Set(allStudents.map(d => d.kelas).filter(Boolean));
+            const jurusanSet = new Set(allStudents.map(d => d.jurusan).filter(Boolean));
+
+            const kelasSelect = document.getElementById('filterKelas');
+            const jurusanSelect = document.getElementById('filterJurusan');
+
+            kelasSelect.innerHTML = '<option value="">Semua Kelas</option>';
+            jurusanSelect.innerHTML = '<option value="">Semua Jurusan</option>';
+
+            Array.from(kelasSet).sort().forEach(k => {
+                const option = document.createElement('option');
+                option.value = k;
+                option.textContent = k;
+                kelasSelect.appendChild(option);
+            });
+
+            Array.from(jurusanSet).sort().forEach(j => {
+                const option = document.createElement('option');
+                option.value = j;
+                option.textContent = j;
+                jurusanSelect.appendChild(option);
+            });
+        }
+
+        // ============ FILTER & COUNT ============
+        
+        function applyFilters() {
+            const tanggalMulai = document.getElementById('filterTanggalMulai').value;
+            const tanggalAkhir = document.getElementById('filterTanggalAkhir').value;
+            const namaFilter = document.getElementById('filterNama').value.toLowerCase();
+            const kelasFilter = document.getElementById('filterKelas').value;
+            const jurusanFilter = document.getElementById('filterJurusan').value;
+
+            console.log('=== FILTER ===');
+            console.log('Show All Data:', showAllData);
+            console.log('Tanggal:', tanggalMulai, 's/d', tanggalAkhir);
+            console.log('Nama filter:', namaFilter);
+            console.log('Kelas filter:', kelasFilter);
+            console.log('Jurusan filter:', jurusanFilter);
+
+            filteredData = allStudents.map(student => {
+                const masukCount = allMasukData.filter(m => {
+                    const namaMatch = isNameMatch(m.Nama, m.Kelas, student.nama, student.kelas);
+                    const dateMatch = isDateInRange(m.Tanggal, tanggalMulai, tanggalAkhir);
+                    return namaMatch && dateMatch;
+                }).length;
+
+                const pulangCount = allPulangData.filter(p => {
+                    const namaMatch = isNameMatch(p.Nama, p.Kelas, student.nama, student.kelas);
+                    const dateMatch = isDateInRange(p.Tanggal, tanggalMulai, tanggalAkhir);
+                    return namaMatch && dateMatch;
+                }).length;
+
+                const izinRecords = allIzinData.filter(i => {
+                    const namaMatch = isNameMatch(i.Nama, i.Kelas, student.nama, student.kelas);
+                    const dateMatch = isDateInRange(i.Tanggal, tanggalMulai, tanggalAkhir);
+                    return namaMatch && dateMatch;
+                });
+
+                const sakitCount = izinRecords.filter(i => {
+                    const jenisIzin = normalizeName(i['Jenis Izin'] || '');
+                    return jenisIzin === 'sakit';
+                }).length;
+                
+                const izinCount = izinRecords.filter(i => {
+                    const jenisIzin = normalizeName(i['Jenis Izin'] || '');
+                    return jenisIzin === 'izin';
+                }).length;
+                
+                const forceCount = izinRecords.filter(i => {
+                    const jenisIzin = normalizeName(i['Jenis Izin'] || '');
+                    return jenisIzin.includes('force') || jenisIzin.includes('majeure');
+                }).length;
+
+                return {
+                    username: student.username,
+                    nama: student.nama,
+                    kelas: student.kelas,
+                    jurusan: student.jurusan,
+                    masuk: masukCount,
+                    pulang: pulangCount,
+                    sakit: sakitCount,
+                    izin: izinCount,
+                    force: forceCount
+                };
+            });
+
+            filteredData = filteredData.filter(item => {
+                const matchNama = !namaFilter || item.nama.toLowerCase().includes(namaFilter);
+                const matchKelas = !kelasFilter || item.kelas === kelasFilter;
+                const matchJurusan = !jurusanFilter || item.jurusan === jurusanFilter;
+                return matchNama && matchKelas && matchJurusan;
+            });
+
+            console.log('Filtered data count:', filteredData.length);
+            if (filteredData.length > 0) {
+                console.log('First filtered:', filteredData[0]);
+            }
+
+            renderTable();
+            updateStats();
+            
+            if (debugMode) {
+                generateDebugReport();
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (filteredData.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filteredData.map((item, index) => `
+                <tr class="table-row-hover transition-colors">
+                    <td class="py-4 px-3">
+                        <input type="checkbox" 
+                               value="${item.username}" 
+                               ${selectedStudents.has(item.username) ? 'checked' : ''}
+                               onchange="toggleSelection('${item.username}')"
+                               class="w-5 h-5 rounded checkbox-custom cursor-pointer">
+                    </td>
+                    <td class="py-4 px-3 text-sm font-bold text-slate-600">${index + 1}</td>
+                    <td class="py-4 px-3">
+                        <div class="font-bold text-slate-800 text-sm">${item.nama}</div>
+                    </td>
+                    <td class="py-4 px-3 text-sm font-bold text-slate-600">${item.kelas}</td>
+                    <td class="py-4 px-3 text-sm font-bold text-slate-600">${item.jurusan}</td>
+                    <td class="py-4 px-3 text-center">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-700 font-black text-sm">${item.masuk}</span>
+                    </td>
+                    <td class="py-4 px-3 text-center">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-500/10 text-rose-700 font-black text-sm">${item.pulang}</span>
+                    </td>
+                    <td class="py-4 px-3 text-center">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-amber-500/10 text-amber-700 font-black text-sm">${item.sakit}</span>
+                    </td>
+                    <td class="py-4 px-3 text-center">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-amber-500/10 text-amber-700 font-black text-sm">${item.izin}</span>
+                    </td>
+                    <td class="py-4 px-3 text-center">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-amber-500/10 text-amber-700 font-black text-sm">${item.force}</span>
+                    </td>
+                </tr>
+            `).join('');
+            
+            updateSelectedCount();
+            lucide.createIcons();
+        }
+
+        function updateStats() {
+            document.getElementById('totalSiswa').textContent = filteredData.length;
+            document.getElementById('totalMasuk').textContent = filteredData.reduce((sum, d) => sum + d.masuk, 0);
+            document.getElementById('totalPulang').textContent = filteredData.reduce((sum, d) => sum + d.pulang, 0);
+            document.getElementById('totalIzin').textContent = filteredData.reduce((sum, d) => sum + d.sakit + d.izin + d.force, 0);
+        }
+
+        document.getElementById('filterTanggalMulai').addEventListener('change', applyFilters);
+        document.getElementById('filterTanggalAkhir').addEventListener('change', applyFilters);
+        document.getElementById('filterNama').addEventListener('input', applyFilters);
+        document.getElementById('filterKelas').addEventListener('change', applyFilters);
+        document.getElementById('filterJurusan').addEventListener('change', applyFilters);
+
+        function resetFilters() {
+            const today = new Date();
+            const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+            document.getElementById('filterTanggalMulai').valueAsDate = oneYearAgo;
+            document.getElementById('filterTanggalAkhir').valueAsDate = today;
+            document.getElementById('filterNama').value = '';
+            document.getElementById('filterKelas').value = '';
+            document.getElementById('filterJurusan').value = '';
+            document.getElementById('showAllData').checked = false;
+            showAllData = false;
+            document.getElementById('filterTanggalMulai').disabled = false;
+            document.getElementById('filterTanggalAkhir').disabled = false;
+            applyFilters();
+            showToast('Filter direset', 'success');
+        }
+
+        function toggleSelection(username) {
+            if (selectedStudents.has(username)) selectedStudents.delete(username);
+            else selectedStudents.add(username);
+            updateSelectedCount();
+        }
+
+        function toggleSelectAll() {
+            const checkbox = document.getElementById('selectAllCheckbox');
+            if (checkbox.checked) filteredData.forEach(item => selectedStudents.add(item.username));
+            else selectedStudents.clear();
+            renderTable();
+        }
+
+        function selectAll() {
+            filteredData.forEach(item => selectedStudents.add(item.username));
+            document.getElementById('selectAllCheckbox').checked = true;
+            renderTable();
+        }
+
+        function deselectAll() {
+            selectedStudents.clear();
+            document.getElementById('selectAllCheckbox').checked = false;
+            renderTable();
+        }
+
+        function updateSelectedCount() {
+            document.getElementById('selectedCount').textContent = selectedStudents.size;
+        }
+
+        function exportToExcel() {
+            if (selectedStudents.size === 0) {
+                showToast('Pilih minimal 1 siswa untuk diekspor', 'error');
+                return;
+            }
+
+            const selectedData = filteredData.filter(item => selectedStudents.has(item.username));
+            
+            const exportData = selectedData.map((item, index) => ({
+                'No': index + 1,
+                'Nama': item.nama,
+                'Kelas': item.kelas,
+                'Jurusan': item.jurusan,
+                'Jumlah Presensi Masuk': item.masuk,
+                'Jumlah Presensi Pulang': item.pulang,
+                'Jumlah Izin Sakit': item.sakit,
+                'Jumlah Izin': item.izin,
+                'Jumlah Izin Force Majeure': item.force
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Rekap Presensi');
+            
+            const tanggalMulai = document.getElementById('filterTanggalMulai').value;
+            const tanggalAkhir = document.getElementById('filterTanggalAkhir').value;
+            const fileName = `Rekap_Presensi_${tanggalMulai || 'All'}_to_${tanggalAkhir || 'All'}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            showToast(`${selectedData.length} data berhasil diekspor`, 'success');
+        }
+
+        async function openNotifModal() {
+            try {
+                const response = await fetch(`${GOOGLE_SCRIPT_URL}?action=getNotif&_t=${Date.now()}`);
+                const result = await response.json();
+                if (result.status === 'success' && result.data) {
+                    document.getElementById('notifStatus').value = result.data.status || 'Aktif';
+                    document.getElementById('notifPesan').value = result.data.pesan || '';
+                    document.getElementById('charCount').innerText = (result.data.pesan || '').length;
+                }
+            } catch (error) {
+                console.error('Error loading notif:', error);
+            }
+            document.getElementById('notifModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeNotifModal() {
+            document.getElementById('notifModal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        async function saveNotif() {
+            const status = document.getElementById('notifStatus').value;
+            const pesan = document.getElementById('notifPesan').value.trim();
+            if (!pesan) {
+                showToast('Pesan notifikasi tidak boleh kosong', 'error');
+                return;
+            }
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'updateNotif', status: status, pesan: pesan })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    showToast('Notifikasi berhasil disimpan', 'success');
+                    closeNotifModal();
+                } else {
+                    showToast(result.message || 'Gagal menyimpan notifikasi', 'error');
+                }
+            } catch (error) {
+                showToast('Terjadi kesalahan koneksi', 'error');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const content = document.getElementById('toastContent');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+            msg.textContent = message;
+            
+            if (type === 'error') {
+                content.className = 'glass-card bg-white/95 border border-rose-500/20 px-6 py-4 rounded-3xl shadow-2xl flex items-center gap-3 text-rose-600';
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.className = 'w-5 h-5 text-rose-600';
+            } else {
+                content.className = 'glass-card bg-white/95 border border-emerald-500/20 px-6 py-4 rounded-3xl shadow-2xl flex items-center gap-3 text-emerald-600';
+                icon.setAttribute('data-lucide', 'check-circle');
+                icon.className = 'w-5 h-5 text-emerald-600';
+            }
+            lucide.createIcons();
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        document.getElementById('notifModal').addEventListener('click', (e) => {
+            if (e.target.id === 'notifModal') closeNotifModal();
         });
-      }
-    }
 
-    targetSheet.appendRow([
-      jsonData.nama, jsonData.kelas, jsonData.jurusan, jsonData.waktu, cleanDate, jsonData.koordinat, jsonData.jarak, new Date()
-    ]);
-    
-    return createJsonResponse({ status: "success", message: "Presensi berhasil dicatat" });
-      
-  } catch (err) {
-    return createJsonResponse({ status: "error", message: "Error di doPost: " + err.toString() });
-  }
-}
-
-/**
- * Fungsi untuk menyimpan foto base64 ke Google Drive
- */
-function saveImageToDrive(base64Data, nama, tanggal, fileName) {
-  try {
-    const base64Clean = base64Data.replace(/^data:image\/\w+;base64,/, '');
-    const decoded = Utilities.base64Decode(base64Clean);
-    
-    const folderName = "Foto_Izin_Presensi";
-    let folder = DriveApp.getFoldersByName(folderName).hasNext() 
-      ? DriveApp.getFoldersByName(folderName).next()
-      : DriveApp.createFolder(folderName);
-    
-    const timestamp = new Date().getTime();
-    const safeName = nama.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
-    const safeTanggal = tanggal.toString().replace(/\//g, '-').replace(/[\.\-]/g, '-');
-    
-    const ext = base64Data.includes('image/png') ? 'png' : 'jpg';
-    const finalFileName = `Izin_${safeName}_${safeTanggal}_${timestamp}.${ext}`;
-    
-    const mimeType = base64Data.includes('image/png') ? 'image/png' : 'image/jpeg';
-    const blob = Utilities.newBlob(decoded, mimeType, finalFileName);
-    const file = folder.createFile(blob);
-    
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    
-    return file.getUrl();
-  } catch (error) {
-    console.error("Error di saveImageToDrive:", error);
-    throw error;
-  }
-}
-
-function createJsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}
+        document.getElementById('adminPass').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleAdminLogin();
+        });
+    </script>
+</body>
+</html>
