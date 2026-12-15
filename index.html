@@ -319,7 +319,6 @@ let currentKibData = { 'KIB-A': [], 'KIB-B': [], 'KIB-C': [], 'KIB-D': [], 'KIB-
 const ROWS_PER_PAGE = 10;
 lucide.createIcons();
 
-// ✅ KONFIGURASI FIELD UNTUK SETIAP KIB (dengan upload section)
 const kibConfig = {
 'KIB-A Tanah': {
 sheet: 'KIB-A',
@@ -565,10 +564,12 @@ setTimeout(() => { localStorage.removeItem('sarpras_session'); currentUser = nul
 } catch (err) { showToast("Gagal terhubung ke server!", "rose"); }
 finally { btn.disabled = false; btn.innerHTML = `<i data-lucide="shield-check" class="w-4 h-4"></i><span>Ubah Password</span>`; lucide.createIcons(); }
 }
+
+// ✅ PERUBAHAN: Ikon menu "Input Belanja Habis Pakai" dari 'gift' menjadi 'shopping-bag'
 function renderNavMenu() {
 const nav = document.getElementById('navMenu'); nav.innerHTML = ''; const menus = [];
 if (currentUser.role === 'admin' || currentUser.role === 'bendahara' || currentUser.role === 'guru') { menus.push({ id: 'dashboard', label: 'Dashboard Data', icon: 'layout-dashboard' }); }
-if (currentUser.role === 'admin') { menus.push({ id: 'inputBantuan', label: 'Input Bantuan', icon: 'gift' }); }
+if (currentUser.role === 'admin') { menus.push({ id: 'inputBantuan', label: 'Input Belanja Habis Pakai', icon: 'shopping-bag' }); }
 if (currentUser.role === 'bendahara' || currentUser.role === 'admin') { menus.push({ id: 'inputBarang', label: 'Input Belanja Modal', icon: 'package-plus' }); }
 if (currentUser.role === 'admin' || currentUser.role === 'bendahara' || currentUser.role === 'guru') { menus.push({ id: 'inputInventarisRuang', label: 'Inventaris Ruang', icon: 'building-2' }); }
 menus.push({ id: 'laporanRusak', label: 'Lapor Barang Rusak', icon: 'triangle-alert' });
@@ -586,6 +587,7 @@ nav.appendChild(btn);
 lucide.createIcons();
 if(menus.length > 0) loadView(menus[0].id, nav.firstChild);
 }
+
 function loadView(viewId, activeBtn) {
 document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
 if(activeBtn) activeBtn.classList.add('active');
@@ -602,11 +604,13 @@ else if (viewId === 'inputInventarisRuang') renderFormInventarisRuang(content);
 lucide.createIcons();
 }, 300);
 }
+
+// ✅ PERUBAHAN: Ikon tab dashboard "Belanja Habis Pakai" dari 'gift' menjadi 'shopping-bag'
 function renderDashboard(container) {
 container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4"><h2 class="text-lg font-black text-slate-800 flex items-center gap-2"><i data-lucide="layout-dashboard" class="w-5 h-5 text-indigo-500"></i> Dashboard Data</h2></div>
 <div class="flex flex-wrap gap-2 mb-6 p-2 bg-white/30 rounded-2xl overflow-x-auto">
 <button onclick="switchDashboardTab('inventaris')" id="tab-inventaris" class="tab-btn active flex items-center gap-2 whitespace-nowrap"><i data-lucide="package" class="w-4 h-4"></i> Inventaris</button>
-<button onclick="switchDashboardTab('bantuan')" id="tab-bantuan" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="gift" class="w-4 h-4"></i> Bantuan</button>
+<button onclick="switchDashboardTab('bantuan')" id="tab-bantuan" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="shopping-bag" class="w-4 h-4"></i> Belanja Habis Pakai</button>
 <button onclick="switchDashboardTab('rusak')" id="tab-rusak" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="triangle-alert" class="w-4 h-4"></i> Barang Rusak</button>
 <button onclick="switchDashboardTab('peminjaman')" id="tab-peminjaman" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="hand-platter" class="w-4 h-4"></i> Peminjaman</button>
 <button onclick="switchDashboardTab('pengeluaran')" id="tab-pengeluaran" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="package-minus" class="w-4 h-4"></i> Pengeluaran</button>
@@ -614,6 +618,7 @@ container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center jus
 </div><div id="dashboardContent"></div>`;
 switchDashboardTab('inventaris'); lucide.createIcons();
 }
+
 function switchDashboardTab(tab) {
 document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
 document.getElementById(`tab-${tab}`).classList.add('active');
@@ -642,7 +647,10 @@ let colCount = 14; if (!canSeePrice) colCount--; if (isAdmin) colCount++;
 container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4"><h3 class="text-base font-black text-slate-800 flex items-center gap-2"><i data-lucide="package" class="w-5 h-5 text-indigo-500"></i> Dashboard Inventaris <span id="badge-inventaris" class="ml-2 px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-[10px] font-black">Memuat...</span></h3>${exportBtn}</div><div class="glass-card p-4 rounded-2xl mb-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"><input type="text" id="filterNama" placeholder="Cari Nama..." oninput="handleFilterChange('inventaris')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"><select id="filterTanggal" onchange="handleFilterChange('inventaris')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none"><option value="">Semua Tanggal</option></select><select id="filterSumber" onchange="handleFilterChange('inventaris')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none"><option value="">Semua Sumber</option><option value="BOS">BOS</option><option value="BPOPP">BPOPP</option><option value="PSM">PSM</option></select><select id="filterKondisi" onchange="handleFilterChange('inventaris')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none"><option value="">Semua Kondisi</option><option value="Baik">Baik</option><option value="Rusak Ringan">Rusak Ringan</option><option value="Rusak Berat">Rusak Berat</option></select><input type="text" id="filterLokasi" placeholder="Cari Lokasi..." oninput="handleFilterChange('inventaris')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"><button onclick="resetFilter('inventaris')" class="px-3 py-2 bg-slate-200 text-slate-600 rounded-lg text-xs font-black uppercase hover:bg-slate-300 transition">Reset</button></div><div class="table-container glass-card rounded-2xl p-2 max-h-[500px] overflow-y-auto"><table class="custom-table" id="tableInventaris"><thead><tr><th>No</th><th>Tanggal</th><th>Jenis</th><th>Nama</th><th>Kode</th><th>Tgl. Perolehan</th><th>Sumber</th><th>Jml</th><th>Satuan</th>${canSeePrice ? '<th>Harga</th>' : ''}<th>Kondisi</th><th>Lokasi</th><th>Bukti</th><th>Foto</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead><tbody id="tbodyInventaris"><tr><td colspan="${colCount}" class="text-center py-8 text-slate-400">Memuat data...</td></tr></tbody></table></div>`;
 fetchInventoryData();
 }
-function renderBantuanDashboard(container) { const isAdmin = currentUser && currentUser.role === 'admin'; const exportBtn = renderExportButton('Bantuan'); container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4"><h3 class="text-base font-black text-slate-800 flex items-center gap-2"><i data-lucide="gift" class="w-5 h-5 text-emerald-500"></i> Dashboard Bantuan <span id="badge-bantuan" class="ml-2 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-black">Memuat...</span></h3>${exportBtn}</div><div class="glass-card p-4 rounded-2xl mb-6 grid grid-cols-2 md:grid-cols-4 gap-3"><input type="text" id="filterBantuanNama" placeholder="Cari Nama..." oninput="handleFilterChange('bantuan')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"><select id="filterBantuanTanggal" onchange="handleFilterChange('bantuan')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none"><option value="">Semua Tanggal</option></select><select id="filterBantuanSumber" onchange="handleFilterChange('bantuan')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none"><option value="">Semua Sumber</option><option value="Pemerintah">Pemerintah</option><option value="Hibah">Hibah</option></select><button onclick="resetFilter('bantuan')" class="px-3 py-2 bg-slate-200 text-slate-600 rounded-lg text-xs font-black uppercase hover:bg-slate-300 transition">Reset</button></div><div class="table-container glass-card rounded-2xl p-2 max-h-[500px] overflow-y-auto"><table class="custom-table" id="tableBantuan"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Barang</th><th>Tgl. Perolehan</th><th>Jml</th><th>Satuan</th><th>Merek</th><th>Sumber</th><th>Kondisi</th><th>Lokasi</th><th>Foto</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead><tbody id="tbodyBantuan"><tr><td colspan="${isAdmin ? '12' : '11'}" class="text-center py-8 text-slate-400">Memuat data...</td></tr></tbody></table></div>`; fetchBantuanData(); }
+
+// ✅ PERUBAHAN: Ikon judul dashboard "Belanja Habis Pakai" dari 'gift' menjadi 'shopping-bag'
+function renderBantuanDashboard(container) { const isAdmin = currentUser && currentUser.role === 'admin'; const exportBtn = renderExportButton('Bantuan'); container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4"><h3 class="text-base font-black text-slate-800 flex items-center gap-2"><i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-500"></i> Dashboard Belanja Habis Pakai <span id="badge-bantuan" class="ml-2 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-black">Memuat...</span></h3>${exportBtn}</div><div class="glass-card p-4 rounded-2xl mb-6 grid grid-cols-2 md:grid-cols-4 gap-3"><input type="text" id="filterBantuanNama" placeholder="Cari Nama..." oninput="handleFilterChange('bantuan')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"><select id="filterBantuanTanggal" onchange="handleFilterChange('bantuan')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none"><option value="">Semua Tanggal</option></select><select id="filterBantuanSumber" onchange="handleFilterChange('bantuan')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none"><option value="">Semua Sumber</option><option value="Pemerintah">Pemerintah</option><option value="Hibah">Hibah</option></select><button onclick="resetFilter('bantuan')" class="px-3 py-2 bg-slate-200 text-slate-600 rounded-lg text-xs font-black uppercase hover:bg-slate-300 transition">Reset</button></div><div class="table-container glass-card rounded-2xl p-2 max-h-[500px] overflow-y-auto"><table class="custom-table" id="tableBantuan"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Barang</th><th>Tgl. Perolehan</th><th>Jml</th><th>Satuan</th><th>Merek</th><th>Sumber</th><th>Kondisi</th><th>Lokasi</th><th>Foto</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead><tbody id="tbodyBantuan"><tr><td colspan="${isAdmin ? '12' : '11'}" class="text-center py-8 text-slate-400">Memuat data...</td></tr></tbody></table></div>`; fetchBantuanData(); }
+
 function renderRusakDashboard(container) { const isAdmin = currentUser && currentUser.role === 'admin'; const exportBtn = renderExportButton('Rusak'); container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4"><h3 class="text-base font-black text-slate-800 flex items-center gap-2"><i data-lucide="triangle-alert" class="w-5 h-5 text-rose-500"></i> Dashboard Barang Rusak <span id="badge-rusak" class="ml-2 px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-[10px] font-black">Memuat...</span></h3>${exportBtn}</div><div class="glass-card p-4 rounded-2xl mb-6 grid grid-cols-1 md:grid-cols-3 gap-3"><input type="text" id="filterRusakNama" placeholder="Cari Nama Barang..." oninput="handleFilterChange('rusak')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-rose-500/20"><input type="text" id="filterRusakLokasi" placeholder="Cari Lokasi..." oninput="handleFilterChange('rusak')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-rose-500/20"><button onclick="resetFilter('rusak')" class="px-3 py-2 bg-slate-200 text-slate-600 rounded-lg text-xs font-black uppercase hover:bg-slate-300 transition">Reset</button></div><div class="table-container glass-card rounded-2xl p-2 max-h-[500px] overflow-y-auto"><table class="custom-table" id="tableRusak"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Barang</th><th>Lokasi</th><th>Jml</th><th>Satuan</th><th>Deskripsi</th><th>Foto</th><th>Pelapor</th><th>Status</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead><tbody id="tbodyRusak"><tr><td colspan="${isAdmin ? '11' : '10'}" class="text-center py-8 text-slate-400">Memuat data...</td></tr></tbody></table></div>`; fetchRusakData(); }
 function renderPeminjamanDashboard(container) { const isAdmin = currentUser && currentUser.role === 'admin'; const exportBtn = renderExportButton('Peminjaman'); container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4"><h3 class="text-base font-black text-slate-800 flex items-center gap-2"><i data-lucide="hand-platter" class="w-5 h-5 text-amber-500"></i> Dashboard Peminjaman <span id="badge-peminjaman" class="ml-2 px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-[10px] font-black">Memuat...</span></h3>${exportBtn}</div><div class="glass-card p-4 rounded-2xl mb-6 grid grid-cols-1 md:grid-cols-3 gap-3"><input type="text" id="filterPinjamNama" placeholder="Cari Nama Alat..." oninput="handleFilterChange('peminjaman')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500/20"><select id="filterPinjamPeminjam" onchange="handleFilterChange('peminjaman')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none"><option value="">Semua Peminjam</option><option value="Guru">Guru</option><option value="Tenaga Kependidikan">Tenaga Kependidikan</option><option value="Murid">Murid</option><option value="Eksternal">Eksternal</option></select><button onclick="resetFilter('peminjaman')" class="px-3 py-2 bg-slate-200 text-slate-600 rounded-lg text-xs font-black uppercase hover:bg-slate-300 transition">Reset</button></div><div class="table-container glass-card rounded-2xl p-2 max-h-[500px] overflow-y-auto"><table class="custom-table" id="tablePeminjaman"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Alat</th><th>Peminjam</th><th>Jml</th><th>Satuan</th><th>Keterangan</th><th>Foto</th><th>Status</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead><tbody id="tbodyPeminjaman"><tr><td colspan="${isAdmin ? '10' : '9'}" class="text-center py-8 text-slate-400">Memuat data...</td></tr></tbody></table></div>`; fetchPeminjamanData(); }
 function renderPengeluaranDashboard(container) { const isAdmin = currentUser && currentUser.role === 'admin'; const exportBtn = renderExportButton('Pengeluaran'); container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4"><h3 class="text-base font-black text-slate-800 flex items-center gap-2"><i data-lucide="package-minus" class="w-5 h-5 text-orange-500"></i> Dashboard Pengeluaran Barang <span id="badge-pengeluaran" class="ml-2 px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-[10px] font-black">Memuat...</span></h3>${exportBtn}</div><div class="glass-card p-4 rounded-2xl mb-6 grid grid-cols-1 md:grid-cols-3 gap-3"><input type="text" id="filterKeluarNama" placeholder="Cari Nama Barang..." oninput="handleFilterChange('pengeluaran')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-orange-500/20"><input type="text" id="filterKeluarPenerima" placeholder="Cari Nama Penerima..." oninput="handleFilterChange('pengeluaran')" class="px-3 py-2 bg-white/50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-orange-500/20"><button onclick="resetFilter('pengeluaran')" class="px-3 py-2 bg-slate-200 text-slate-600 rounded-lg text-xs font-black uppercase hover:bg-slate-300 transition">Reset</button></div><div class="table-container glass-card rounded-2xl p-2 max-h-[500px] overflow-y-auto"><table class="custom-table" id="tablePengeluaran"><thead><tr><th>No</th><th>Tgl. Input</th><th>Tgl. Pengeluaran</th><th>Nama Barang</th><th>Jumlah</th><th>Satuan</th><th>Peruntukan</th><th>Tgl. Penyerahan</th><th>Penerima</th><th>Oleh</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead><tbody id="tbodyPengeluaran"><tr><td colspan="${isAdmin ? '11' : '10'}" class="text-center py-8 text-slate-400">Memuat data...</td></tr></tbody></table></div>`; fetchPengeluaranData(); }
@@ -799,7 +807,7 @@ urlColumns = [buktiIdx, fotoIdx];
 } else if (type === 'Bantuan') {
 data = allBantuanData;
 headers = ['Tanggal Input', 'Nama Barang', 'Tgl. Perolehan', 'Jumlah', 'Satuan', 'Merek', 'Sumber Bantuan', 'Kondisi', 'Lokasi', 'Keterangan', 'Foto Barang', 'Input Oleh'];
-fileName = `Data_Bantuan_${new Date().toISOString().slice(0,10)}.xlsx`;
+fileName = `Data_Belanja_Habis_Pakai_${new Date().toISOString().slice(0,10)}.xlsx`;
 urlColumns = [10];
 } else if (type === 'Rusak') {
 data = allRusakData;
@@ -867,7 +875,6 @@ XLSX.writeFile(wb, fileName);
 showToast(`File Excel ${type} berhasil diunduh dengan ${data.length} data!`, "emerald");
 }
 
-// ✅ FORM DINAMIS KIB DENGAN UPLOAD FOTO/DOKUMEN
 function renderFormInputBarang(container) {
 container.innerHTML = `
 <h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="package-plus" class="w-5 h-5 text-indigo-500"></i> Input Belanja Modal (KIB)</h2>
@@ -882,7 +889,6 @@ ${kibOptionsHTML}
 </div>`;
 lucide.createIcons();
 }
-
 function renderKibForm() {
 const category = document.getElementById('kib_category').value;
 const container = document.getElementById('kibFormContainer');
@@ -892,19 +898,13 @@ return;
 }
 const config = kibConfig[category];
 if (!config) return;
-
-// Reset upload arrays saat ganti kategori
 currentImagesBase64 = [];
-
 if (kodeBarangData.length === 0) {
-fetchKodeBarang().then(() => {
-renderKibFormFields(config, container);
-});
+fetchKodeBarang().then(() => { renderKibFormFields(config, container); });
 } else {
 renderKibFormFields(config, container);
 }
 }
-
 function renderKibFormFields(config, container) {
 let fieldsHtml = '';
 config.fields.forEach(field => {
@@ -912,47 +912,20 @@ const requiredMark = field.required ? '<span class="text-rose-500">*</span>' : '
 const inputClass = "w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20";
 const readonlyAttr = field.readonly ? 'readonly' : '';
 const readonlyStyle = field.readonly ? 'background: #f1f5f9; cursor: not-allowed;' : '';
-
 if (field.type === 'textarea') {
-fieldsHtml += `
-<div class="space-y-1">
-<label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label>
-<textarea id="kib_${field.id}" class="${inputClass}" rows="2" ${field.required ? 'required' : ''}></textarea>
-</div>`;
+fieldsHtml += `<div class="space-y-1"><label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label><textarea id="kib_${field.id}" class="${inputClass}" rows="2" ${field.required ? 'required' : ''}></textarea></div>`;
 } else if (field.type === 'date') {
-fieldsHtml += `
-<div class="space-y-1">
-<label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label>
-<input type="date" id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''}>
-</div>`;
+fieldsHtml += `<div class="space-y-1"><label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label><input type="date" id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''}></div>`;
 } else if (field.type === 'select') {
 let optionsHtml = '<option value="" disabled selected>Pilih ' + field.label + '</option>';
-field.options.forEach(opt => {
-optionsHtml += `<option value="${opt}">${opt}</option>`;
-});
-fieldsHtml += `
-<div class="space-y-1">
-<label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label>
-<select id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''}>${optionsHtml}</select>
-</div>`;
+field.options.forEach(opt => { optionsHtml += `<option value="${opt}">${opt}</option>`; });
+fieldsHtml += `<div class="space-y-1"><label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label><select id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''}>${optionsHtml}</select></div>`;
 } else if (field.searchable) {
-fieldsHtml += `
-<div class="space-y-1">
-<label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label>
-<div class="searchable-dropdown">
-<input type="text" id="kib_${field.id}" placeholder="Ketik nama barang..." class="${inputClass}" ${field.required ? 'required' : ''} autocomplete="off">
-<div id="kib_${field.id}_dropdown" class="dropdown-list"></div>
-</div>
-</div>`;
+fieldsHtml += `<div class="space-y-1"><label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label><div class="searchable-dropdown"><input type="text" id="kib_${field.id}" placeholder="Ketik nama barang..." class="${inputClass}" ${field.required ? 'required' : ''} autocomplete="off"><div id="kib_${field.id}_dropdown" class="dropdown-list"></div></div></div>`;
 } else {
-fieldsHtml += `
-<div class="space-y-1">
-<label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label>
-<input type="${field.type}" id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''} ${readonlyAttr} style="${readonlyStyle}">
-</div>`;
+fieldsHtml += `<div class="space-y-1"><label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label><input type="${field.type}" id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''} ${readonlyAttr} style="${readonlyStyle}"></div>`;
 }
 });
-
 container.innerHTML = `
 <div class="glass-card p-6 rounded-2xl">
 <div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
@@ -960,132 +933,63 @@ container.innerHTML = `
 <h3 class="text-sm font-black text-slate-800">Formulir ${config.title}</h3>
 <span class="ml-auto text-[9px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">💡 Ketik nama barang untuk rekomendasi</span>
 </div>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-${fieldsHtml}
-</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${fieldsHtml}</div>
 ${renderUploadSection('kib_foto', config.uploadLabel, true)}
 <button type="button" onclick="submitKibData('${config.title}')" id="btnSubmitKib" class="tap-scale w-full py-4 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-6">Simpan Data ${config.title}</button>
 </div>`;
-
 lucide.createIcons();
 initKibNamaAutocomplete();
 }
-
 function initKibNamaAutocomplete() {
 const namaInput = document.getElementById('kib_nama_barang');
 const dropdown = document.getElementById('kib_nama_barang_dropdown');
 const kodeInput = document.getElementById('kib_kode_barang');
-
 if (!namaInput || !dropdown || !kodeInput) return;
-
 const newNamaInput = namaInput.cloneNode(true);
 namaInput.parentNode.replaceChild(newNamaInput, namaInput);
-
 newNamaInput.addEventListener('input', function() {
 const query = this.value.toLowerCase();
 dropdown.innerHTML = '';
-
-if (query.length < 2) {
-dropdown.classList.remove('active');
-if (query.length === 0) kodeInput.value = '';
-return;
-}
-
-const filtered = kodeBarangData.filter(item =>
-item.nama_barang && item.nama_barang.toLowerCase().includes(query)
-);
-
-if (filtered.length === 0) {
-dropdown.innerHTML = '<div class="no-results">Nama barang tidak ditemukan</div>';
-dropdown.classList.add('active');
-} else {
+if (query.length < 2) { dropdown.classList.remove('active'); if (query.length === 0) kodeInput.value = ''; return; }
+const filtered = kodeBarangData.filter(item => item.nama_barang && item.nama_barang.toLowerCase().includes(query));
+if (filtered.length === 0) { dropdown.innerHTML = '<div class="no-results">Nama barang tidak ditemukan</div>'; dropdown.classList.add('active'); }
+else {
 filtered.slice(0, 15).forEach(item => {
 const div = document.createElement('div');
 div.className = 'dropdown-item';
-div.innerHTML = `
-<div class="flex items-center justify-between gap-2">
-<div class="font-bold text-sm text-slate-700">${item.nama_barang}</div>
-<span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">${item.kode_barang || '-'}</span>
-</div>
-`;
-div.onclick = () => {
-newNamaInput.value = item.nama_barang;
-kodeInput.value = item.kode_barang || '';
-dropdown.classList.remove('active');
-kodeInput.style.background = '#dcfce7';
-setTimeout(() => { kodeInput.style.background = '#f1f5f9'; }, 800);
-};
+div.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="font-bold text-sm text-slate-700">${item.nama_barang}</div><span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">${item.kode_barang || '-'}</span></div>`;
+div.onclick = () => { newNamaInput.value = item.nama_barang; kodeInput.value = item.kode_barang || ''; dropdown.classList.remove('active'); kodeInput.style.background = '#dcfce7'; setTimeout(() => { kodeInput.style.background = '#f1f5f9'; }, 800); };
 dropdown.appendChild(div);
 });
 dropdown.classList.add('active');
 }
 });
-
-document.addEventListener('click', function(e) {
-if (!newNamaInput.contains(e.target) && !dropdown.contains(e.target)) {
-dropdown.classList.remove('active');
+document.addEventListener('click', function(e) { if (!newNamaInput.contains(e.target) && !dropdown.contains(e.target)) { dropdown.classList.remove('active'); } });
 }
-});
-}
-
 async function submitKibData(category) {
 const config = kibConfig[category];
 if (!config) return;
-
-const data = {
-action: "inputKib",
-sheet: config.sheet,
-category: category,
-input_oleh: currentUser.nama,
-foto_barang: currentImagesBase64 // ✅ Data foto/dokumen
-};
-
+const data = { action: "inputKib", sheet: config.sheet, category: category, input_oleh: currentUser.nama, foto_barang: currentImagesBase64 };
 let hasError = false;
 config.fields.forEach(field => {
 const el = document.getElementById(`kib_${field.id}`);
 if (!el) return;
 const value = el.value.trim();
-if (field.required && !value) {
-hasError = true;
-el.classList.add('border-rose-500');
-} else {
-el.classList.remove('border-rose-500');
-data[field.id] = field.type === 'number' ? (value ? Number(value) : '') : value;
-}
+if (field.required && !value) { hasError = true; el.classList.add('border-rose-500'); }
+else { el.classList.remove('border-rose-500'); data[field.id] = field.type === 'number' ? (value ? Number(value) : '') : value; }
 });
-
-if (hasError) {
-showToast("Mohon lengkapi semua field yang wajib diisi!", "rose");
-return;
-}
-
+if (hasError) { showToast("Mohon lengkapi semua field yang wajib diisi!", "rose"); return; }
 const btn = document.getElementById('btnSubmitKib');
 const originalText = btn.innerText;
-btn.disabled = true;
-btn.innerHTML = `<span class="animate-pulse">Menyimpan & Mengupload...</span>`;
-
+btn.disabled = true; btn.innerHTML = `<span class="animate-pulse">Menyimpan & Mengupload...</span>`;
 try {
-const response = await fetch(GOOGLE_SCRIPT_URL, {
-method: 'POST',
-body: JSON.stringify(data)
-});
+const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) });
 const result = await response.json();
-if (result.status === "success") {
-showToast(`Data ${config.title} berhasil disimpan!`, "emerald");
-document.getElementById('kib_category').value = '';
-resetAllUploads(); // ✅ Reset upload setelah berhasil
-renderKibForm();
-} else {
-showToast("Gagal: " + result.message, "rose");
+if (result.status === "success") { showToast(`Data ${config.title} berhasil disimpan!`, "emerald"); document.getElementById('kib_category').value = ''; resetAllUploads(); renderKibForm(); }
+else { showToast("Gagal: " + result.message, "rose"); }
+} catch (err) { showToast("Gagal terhubung ke server!", "rose"); }
+finally { btn.disabled = false; btn.innerText = originalText; }
 }
-} catch (err) {
-showToast("Gagal terhubung ke server!", "rose");
-} finally {
-btn.disabled = false;
-btn.innerText = originalText;
-}
-}
-
 function renderFormInventarisRuang(container) {
 container.innerHTML = `<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="building-2" class="w-5 h-5 text-indigo-500"></i> Input Inventaris Ruang</h2>
 <div class="space-y-4">
@@ -1153,7 +1057,10 @@ document.getElementById('ruang_merek').value = ''; document.getElementById('ruan
 document.getElementById('ruang_jumlah').value = ''; document.getElementById('ruang_satuan').value = ''; document.getElementById('ruang_lokasi').value = ''; document.getElementById('ruang_keterangan').value = '';
 }
 function initSearchableDropdown() { const input = document.getElementById('inv_nama'); const dropdown = document.getElementById('namaDropdown'); const kodeInput = document.getElementById('inv_kode'); if (!input || !dropdown) return; if (kodeBarangData.length === 0) fetchKodeBarang(); input.addEventListener('input', function() { const query = this.value.toLowerCase(); dropdown.innerHTML = ''; if (query.length < 2) { dropdown.classList.remove('active'); return; } const filtered = kodeBarangData.filter(item => item.nama_barang && item.nama_barang.toLowerCase().includes(query)); if (filtered.length === 0) { dropdown.innerHTML = '<div class="no-results">Barang tidak ditemukan</div>'; dropdown.classList.add('active'); } else { filtered.slice(0, 10).forEach(item => { const div = document.createElement('div'); div.className = 'dropdown-item'; div.innerHTML = `<div class="font-bold text-sm">${item.nama_barang}</div><small class="text-slate-500">Kode: ${item.kode_barang || '-'}</small>`; div.onclick = () => { input.value = item.nama_barang; kodeInput.value = item.kode_barang || ''; dropdown.classList.remove('active'); }; dropdown.appendChild(div); }); dropdown.classList.add('active'); } }); document.addEventListener('click', function(e) { if (!input.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.remove('active'); }); }
-function renderFormBantuan(container) { container.innerHTML = `<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="gift" class="w-5 h-5 text-emerald-500"></i> Input Bantuan Sarpras</h2><div class="space-y-4"><input type="text" id="bnt_nama" placeholder="Nama Barang" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><div class="grid grid-cols-2 gap-4"><div class="relative"><label class="absolute -top-2 left-3 bg-white/80 px-1 text-[9px] font-black text-emerald-600 uppercase">Tanggal Perolehan</label><input type="date" id="bnt_tanggal" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required></div><input type="number" id="bnt_jumlah" placeholder="Jumlah Barang" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required></div><div class="w-full mb-2">${satuanOptionsHTML.replace('<select class="', '<select id="bnt_satuan" class="')}</div><input type="text" id="bnt_merek" placeholder="Merek / Tipe" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><select id="bnt_sumber" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><option value="Pemerintah">Bantuan Pemerintah</option><option value="Hibah">Hibah</option><option value="Lainnya">Lainnya</option></select><select id="bnt_kondisi" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><option value="Baik">Baik</option><option value="Perlu Perbaikan">Perlu Perbaikan</option></select><input type="text" id="bnt_lokasi" placeholder="Lokasi Penempatan" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><textarea id="bnt_keterangan" placeholder="Keterangan" rows="2" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"></textarea>${renderUploadSection('foto_barang_bantuan', 'Unggah Foto Barang Bantuan (Maks. 5 File)', true)}<button type="button" onclick="submitBantuan()" id="btnSubmitBantuan" class="tap-scale w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-4">Simpan Data Bantuan</button></div>`; }
+
+// ✅ PERUBAHAN: Ikon form "Input Belanja Habis Pakai" dari 'gift' menjadi 'shopping-bag'
+function renderFormBantuan(container) { container.innerHTML = `<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-500"></i> Input Belanja Habis Pakai</h2><div class="space-y-4"><input type="text" id="bnt_nama" placeholder="Nama Barang" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><div class="grid grid-cols-2 gap-4"><div class="relative"><label class="absolute -top-2 left-3 bg-white/80 px-1 text-[9px] font-black text-emerald-600 uppercase">Tanggal Perolehan</label><input type="date" id="bnt_tanggal" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required></div><input type="number" id="bnt_jumlah" placeholder="Jumlah Barang" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required></div><div class="w-full mb-2">${satuanOptionsHTML.replace('<select class="', '<select id="bnt_satuan" class="')}</div><input type="text" id="bnt_merek" placeholder="Merek / Tipe" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><select id="bnt_sumber" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><option value="Pemerintah">Bantuan Pemerintah</option><option value="Hibah">Hibah</option><option value="Lainnya">Lainnya</option></select><select id="bnt_kondisi" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><option value="Baik">Baik</option><option value="Perlu Perbaikan">Perlu Perbaikan</option></select><input type="text" id="bnt_lokasi" placeholder="Lokasi Penempatan" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><textarea id="bnt_keterangan" placeholder="Keterangan" rows="2" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"></textarea>${renderUploadSection('foto_barang_bantuan', 'Unggah Foto Barang (Maks. 5 File)', true)}<button type="button" onclick="submitBantuan()" id="btnSubmitBantuan" class="tap-scale w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-4">Simpan Data</button></div>`; }
+
 function renderFormPengeluaran(container) {
 container.innerHTML = `
 <h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="package-minus" class="w-5 h-5 text-orange-500"></i> Pengeluaran Barang</h2>
@@ -1241,7 +1148,7 @@ async function handleFileSelect(event, idPrefix, isMultiple) { const files = Arr
 function compressImage(file) { return new Promise((resolve) => { const reader = new FileReader(); reader.readAsDataURL(file); reader.onload = (event) => { const img = new Image(); img.src = event.target.result; img.onload = () => { const canvas = document.createElement('canvas'); let width = img.width, height = img.height; const maxWidth = 800; if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; } canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height); resolve(canvas.toDataURL('image/jpeg', 0.7)); }; }; }); }
 function removeImage(idPrefix, index, event) { event.stopPropagation(); if (idPrefix === 'bukti_pembelian') currentBuktiMultiple.splice(index, 1); else currentImagesBase64.splice(index, 1); const grid = document.getElementById(`grid_${idPrefix}`); grid.innerHTML = ''; const currentArray = idPrefix === 'bukti_pembelian' ? currentBuktiMultiple : currentImagesBase64; currentArray.forEach((img, i) => { const div = document.createElement('div'); div.className = 'preview-item'; const isPdf = typeof img === 'string' && img.includes('data:application/pdf'); if (isPdf) { div.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center bg-red-50 p-2"><i data-lucide="file-text" class="w-6 h-6 text-red-500 mb-1"></i><span class="text-[8px] font-bold text-red-600 text-center leading-tight truncate w-full">PDF</span></div><div class="remove-photo-btn" onclick="removeImage('${idPrefix}', ${i}, event)"><i data-lucide="x" class="w-3 h-3"></i></div>`; } else { div.innerHTML = `<img src="${img}"><div class="remove-photo-btn" onclick="removeImage('${idPrefix}', ${i}, event)"><i data-lucide="x" class="w-3 h-3"></i></div>`; } grid.appendChild(div); }); document.getElementById(`count_${idPrefix}`).innerText = currentArray.length; if (currentArray.length === 0) document.getElementById(`placeholder_${idPrefix}`).classList.remove('hidden'); lucide.createIcons(); }
 function removeSingleImage(idPrefix, event) { event.stopPropagation(); currentBuktiBase64 = ""; document.getElementById(`grid_${idPrefix}`).innerHTML = ''; document.getElementById(`placeholder_${idPrefix}`).classList.remove('hidden'); document.getElementById(`count_${idPrefix}`).innerText = "0"; document.getElementById(`input_${idPrefix}`).value = ''; }
-async function submitBantuan() { const nama = document.getElementById('bnt_nama').value, tanggal = document.getElementById('bnt_tanggal').value, jumlah = document.getElementById('bnt_jumlah').value, satuan = document.getElementById('bnt_satuan').value, merek = document.getElementById('bnt_merek').value, sumber = document.getElementById('bnt_sumber').value, kondisi = document.getElementById('bnt_kondisi').value, lokasi = document.getElementById('bnt_lokasi').value, keterangan = document.getElementById('bnt_keterangan').value; if (!nama || !tanggal || !jumlah || !satuan || !merek || !sumber || !kondisi || !lokasi) { showToast("Mohon lengkapi semua field yang wajib diisi!", "rose"); return; } const data = { action: "inputBantuan", nama_barang: nama, tanggal_perolehan: tanggal, jumlah: parseInt(jumlah) || 1, satuan, merek, sumber_bantuan: sumber, kondisi, lokasi, keterangan: keterangan || '', foto_barang: currentImagesBase64, input_oleh: currentUser.nama }; await sendData(data, "btnSubmitBantuan", "Data bantuan berhasil disimpan!", "emerald"); document.getElementById('bnt_nama').value = ''; document.getElementById('bnt_tanggal').value = ''; document.getElementById('bnt_jumlah').value = ''; document.getElementById('bnt_satuan').value = ''; document.getElementById('bnt_merek').value = ''; document.getElementById('bnt_sumber').value = 'Pemerintah'; document.getElementById('bnt_kondisi').value = 'Baik'; document.getElementById('bnt_lokasi').value = ''; document.getElementById('bnt_keterangan').value = ''; resetAllUploads(); }
+async function submitBantuan() { const nama = document.getElementById('bnt_nama').value, tanggal = document.getElementById('bnt_tanggal').value, jumlah = document.getElementById('bnt_jumlah').value, satuan = document.getElementById('bnt_satuan').value, merek = document.getElementById('bnt_merek').value, sumber = document.getElementById('bnt_sumber').value, kondisi = document.getElementById('bnt_kondisi').value, lokasi = document.getElementById('bnt_lokasi').value, keterangan = document.getElementById('bnt_keterangan').value; if (!nama || !tanggal || !jumlah || !satuan || !merek || !sumber || !kondisi || !lokasi) { showToast("Mohon lengkapi semua field yang wajib diisi!", "rose"); return; } const data = { action: "inputBantuan", nama_barang: nama, tanggal_perolehan: tanggal, jumlah: parseInt(jumlah) || 1, satuan, merek, sumber_bantuan: sumber, kondisi, lokasi, keterangan: keterangan || '', foto_barang: currentImagesBase64, input_oleh: currentUser.nama }; await sendData(data, "btnSubmitBantuan", "Data Belanja Habis Pakai berhasil disimpan!", "emerald"); document.getElementById('bnt_nama').value = ''; document.getElementById('bnt_tanggal').value = ''; document.getElementById('bnt_jumlah').value = ''; document.getElementById('bnt_satuan').value = ''; document.getElementById('bnt_merek').value = ''; document.getElementById('bnt_sumber').value = 'Pemerintah'; document.getElementById('bnt_kondisi').value = 'Baik'; document.getElementById('bnt_lokasi').value = ''; document.getElementById('bnt_keterangan').value = ''; resetAllUploads(); }
 async function submitPengeluaran() { const tglPengeluaran = document.getElementById('kluar_tgl').value, nama = document.getElementById('kluar_nama').value, jumlah = document.getElementById('kluar_jumlah').value, satuan = document.getElementById('kluar_satuan').value, peruntukan = document.getElementById('kluar_peruntukan').value, tglPenyerahan = document.getElementById('kluar_tgl_serah').value, penerima = document.getElementById('kluar_penerima').value; if (!tglPengeluaran || !nama || !jumlah || !satuan || !peruntukan || !tglPenyerahan || !penerima) { showToast("Mohon lengkapi semua field yang wajib diisi!", "rose"); return; } const data = { action: "inputPengeluaran", tanggal_pengeluaran: tglPengeluaran, nama_barang: nama, jumlah: parseInt(jumlah) || 1, satuan, peruntukan, tanggal_penyerahan: tglPenyerahan, nama_penerima: penerima, input_oleh: currentUser.nama }; await sendData(data, "btnSubmitPengeluaran", "Data pengeluaran berhasil disimpan!", "emerald"); document.getElementById('kluar_tgl').value = ''; document.getElementById('kluar_nama').value = ''; document.getElementById('kluar_jumlah').value = ''; document.getElementById('kluar_satuan').value = ''; document.getElementById('kluar_peruntukan').value = ''; document.getElementById('kluar_tgl_serah').value = ''; document.getElementById('kluar_penerima').value = ''; }
 async function submitLaporanRusak() { const nama = document.getElementById('rusak_nama').value, lokasi = document.getElementById('rusak_lokasi').value, jumlah = document.getElementById('rusak_jumlah').value, satuan = document.getElementById('rusak_satuan').value, deskripsi = document.getElementById('rusak_deskripsi').value; if (!nama || !lokasi || !jumlah || !satuan || !deskripsi) { showToast("Mohon lengkapi semua field yang wajib diisi!", "rose"); return; } const data = { action: "laporanRusak", nama_barang: nama, lokasi, jumlah: parseInt(jumlah) || 1, satuan, deskripsi_kerusakan: deskripsi, foto_rusak: currentImagesBase64, pelapor: currentUser.nama }; await sendData(data, "btnSubmitRusak", "Laporan kerusakan berhasil dikirim!", "rose"); document.getElementById('rusak_nama').value = ''; document.getElementById('rusak_lokasi').value = ''; document.getElementById('rusak_jumlah').value = ''; document.getElementById('rusak_satuan').value = ''; document.getElementById('rusak_deskripsi').value = ''; resetAllUploads(); }
 async function submitPeminjaman() {
