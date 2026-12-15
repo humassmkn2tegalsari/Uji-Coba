@@ -924,6 +924,17 @@ fieldsHtml += `
 <label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label>
 <input type="date" id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''}>
 </div>`;
+} else if (field.type === 'select') {
+let optionsHtml = '<option value="" disabled selected>Pilih ' + field.label + '</option>';
+field.options.forEach(opt => {
+optionsHtml += `<option value="${opt}">${opt}</option>`;
+});
+fieldsHtml += `
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label>
+<select id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''}>${optionsHtml}</select>
+</div>`;
+}
 } else if (field.searchable) {
 fieldsHtml += `
 <div class="space-y-1">
