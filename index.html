@@ -934,7 +934,6 @@ fieldsHtml += `
 <label class="text-[10px] font-black text-slate-500 uppercase">${field.label} ${requiredMark}</label>
 <select id="kib_${field.id}" class="${inputClass}" ${field.required ? 'required' : ''}>${optionsHtml}</select>
 </div>`;
-}
 } else if (field.searchable) {
 fieldsHtml += `
 <div class="space-y-1">
