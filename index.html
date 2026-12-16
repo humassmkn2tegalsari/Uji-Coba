@@ -1059,7 +1059,77 @@ document.getElementById('ruang_jumlah').value = ''; document.getElementById('rua
 function initSearchableDropdown() { const input = document.getElementById('inv_nama'); const dropdown = document.getElementById('namaDropdown'); const kodeInput = document.getElementById('inv_kode'); if (!input || !dropdown) return; if (kodeBarangData.length === 0) fetchKodeBarang(); input.addEventListener('input', function() { const query = this.value.toLowerCase(); dropdown.innerHTML = ''; if (query.length < 2) { dropdown.classList.remove('active'); return; } const filtered = kodeBarangData.filter(item => item.nama_barang && item.nama_barang.toLowerCase().includes(query)); if (filtered.length === 0) { dropdown.innerHTML = '<div class="no-results">Barang tidak ditemukan</div>'; dropdown.classList.add('active'); } else { filtered.slice(0, 10).forEach(item => { const div = document.createElement('div'); div.className = 'dropdown-item'; div.innerHTML = `<div class="font-bold text-sm">${item.nama_barang}</div><small class="text-slate-500">Kode: ${item.kode_barang || '-'}</small>`; div.onclick = () => { input.value = item.nama_barang; kodeInput.value = item.kode_barang || ''; dropdown.classList.remove('active'); }; dropdown.appendChild(div); }); dropdown.classList.add('active'); } }); document.addEventListener('click', function(e) { if (!input.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.remove('active'); }); }
 
 // ✅ PERUBAHAN: Ikon form "Input Belanja Habis Pakai" dari 'gift' menjadi 'shopping-bag'
-function renderFormBantuan(container) { container.innerHTML = `<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-500"></i> Input Belanja Habis Pakai</h2><div class="space-y-4"><input type="text" id="bnt_nama" placeholder="Nama Barang" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><div class="grid grid-cols-2 gap-4"><div class="relative"><label class="absolute -top-2 left-3 bg-white/80 px-1 text-[9px] font-black text-emerald-600 uppercase">Tanggal Perolehan</label><input type="date" id="bnt_tanggal" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required></div><input type="number" id="bnt_jumlah" placeholder="Jumlah Barang" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required></div><div class="w-full mb-2">${satuanOptionsHTML.replace('<select class="', '<select id="bnt_satuan" class="')}</div><input type="text" id="bnt_merek" placeholder="Merek / Tipe" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><select id="bnt_sumber" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><option value="Pemerintah">Bantuan Pemerintah</option><option value="Hibah">Hibah</option><option value="Lainnya">Lainnya</option></select><select id="bnt_kondisi" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><option value="Baik">Baik</option><option value="Perlu Perbaikan">Perlu Perbaikan</option></select><input type="text" id="bnt_lokasi" placeholder="Lokasi Penempatan" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required><textarea id="bnt_keterangan" placeholder="Keterangan" rows="2" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"></textarea>${renderUploadSection('foto_barang_bantuan', 'Unggah Foto Barang (Maks. 5 File)', true)}<button type="button" onclick="submitBantuan()" id="btnSubmitBantuan" class="tap-scale w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-4">Simpan Data</button></div>`; }
+// ✅ PERUBAHAN: Setiap field diberi label/judul di atas input (gaya form KIB)
+function renderFormBantuan(container) { 
+container.innerHTML = `
+<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-500"></i> Input Belanja Habis Pakai</h2>
+<div class="glass-card p-6 rounded-2xl">
+<div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+<i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-500"></i>
+<h3 class="text-sm font-black text-slate-800">Formulir Belanja Habis Pakai</h3>
+<span class="ml-auto text-[9px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">📋 Lengkapi data belanja</span>
+</div>
+<div class="space-y-4">
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Nama Barang <span class="text-rose-500">*</span></label>
+<input type="text" id="bnt_nama" placeholder="Ketik nama barang..." class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Tanggal Perolehan <span class="text-rose-500">*</span></label>
+<input type="date" id="bnt_tanggal" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required>
+</div>
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Jumlah Barang <span class="text-rose-500">*</span></label>
+<input type="number" id="bnt_jumlah" placeholder="0" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required>
+</div>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Satuan <span class="text-rose-500">*</span></label>
+${satuanOptionsHTML.replace('<select class="', '<select id="bnt_satuan" class="')}
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Merek / Tipe <span class="text-rose-500">*</span></label>
+<input type="text" id="bnt_merek" placeholder="Merek / Tipe" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Sumber Bantuan <span class="text-rose-500">*</span></label>
+<select id="bnt_sumber" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required>
+<option value="Pemerintah">Bantuan Pemerintah</option>
+<option value="Hibah">Hibah</option>
+<option value="Lainnya">Lainnya</option>
+</select>
+</div>
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Kondisi <span class="text-rose-500">*</span></label>
+<select id="bnt_kondisi" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required>
+<option value="Baik">Baik</option>
+<option value="Perlu Perbaikan">Perlu Perbaikan</option>
+</select>
+</div>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Lokasi Penempatan <span class="text-rose-500">*</span></label>
+<input type="text" id="bnt_lokasi" placeholder="Lokasi Penempatan" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20" required>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Keterangan</label>
+<textarea id="bnt_keterangan" placeholder="Keterangan" rows="2" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"></textarea>
+</div>
+
+${renderUploadSection('foto_barang_bantuan', 'Unggah Foto Barang (Maks. 5 File)', true)}
+<button type="button" onclick="submitBantuan()" id="btnSubmitBantuan" class="tap-scale w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-4">Simpan Data</button>
+</div>
+</div>`; 
+}
 
 function renderFormPengeluaran(container) {
 container.innerHTML = `
