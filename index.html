@@ -570,7 +570,7 @@ function renderNavMenu() {
 const nav = document.getElementById('navMenu'); nav.innerHTML = ''; const menus = [];
 if (currentUser.role === 'admin' || currentUser.role === 'bendahara' || currentUser.role === 'guru') { menus.push({ id: 'dashboard', label: 'Dashboard Data', icon: 'layout-dashboard' }); }
 if (currentUser.role === 'admin') { menus.push({ id: 'inputBantuan', label: 'Belanja Habis Pakai', icon: 'shopping-bag' }); }
-if (currentUser.role === 'bendahara' || currentUser.role === 'admin') { menus.push({ id: 'inputBarang', label: 'Input Belanja Modal', icon: 'package-plus' }); }
+if (currentUser.role === 'bendahara' || currentUser.role === 'admin') { menus.push({ id: 'inputBarang', label: 'Belanja Modal', icon: 'package-plus' }); }
 if (currentUser.role === 'admin' || currentUser.role === 'bendahara' || currentUser.role === 'guru') { menus.push({ id: 'inputInventarisRuang', label: 'Inventaris Ruang', icon: 'building-2' }); }
 menus.push({ id: 'laporanRusak', label: 'Lapor Barang Rusak', icon: 'triangle-alert' });
 menus.push({ id: 'peminjaman', label: 'Peminjaman Barang', icon: 'hand-platter' });
