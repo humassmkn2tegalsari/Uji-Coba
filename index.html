@@ -1210,7 +1210,50 @@ container.innerHTML = `
 </div>`;
 setTimeout(() => { lucide.createIcons(); initPenerimaDropdown(); }, 100);
 }
-function renderFormLaporanRusak(container) { container.innerHTML = `<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="triangle-alert" class="w-5 h-5 text-rose-500"></i> Laporan Barang Rusak</h2><div class="space-y-4"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><input type="text" id="rusak_nama" placeholder="Nama Barang Rusak" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-500/20" required><input type="number" id="rusak_jumlah" placeholder="Jumlah Barang Rusak" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-500/20" required></div><div class="w-full mb-2">${satuanOptionsHTML.replace('<select class="', '<select id="rusak_satuan" class="')}</div><input type="text" id="rusak_lokasi" placeholder="Lokasi Barang Rusak" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-500/20" required><textarea id="rusak_deskripsi" placeholder="Deskripsi Kerusakan" rows="3" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-500/20" required></textarea>${renderUploadSection('foto_rusak', 'Unggah Foto Kerusakan (Maks. 5 File)', true)}<button type="button" onclick="submitLaporanRusak()" id="btnSubmitRusak" class="tap-scale w-full py-4 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-4">Kirim Laporan</button></div>`; }
+// ✅ PERUBAHAN: Form Laporan Barang Rusak dengan label/judul di atas setiap field (gaya form KIB)
+function renderFormLaporanRusak(container) { 
+container.innerHTML = `
+<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="triangle-alert" class="w-5 h-5 text-rose-500"></i> Laporan Barang Rusak</h2>
+<div class="glass-card p-6 rounded-2xl">
+<div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+<i data-lucide="triangle-alert" class="w-5 h-5 text-rose-500"></i>
+<h3 class="text-sm font-black text-slate-800">Formulir Laporan Kerusakan</h3>
+<span class="ml-auto text-[9px] font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-full">⚠️ Laporkan barang rusak</span>
+</div>
+<div class="space-y-4">
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Nama Barang Rusak <span class="text-rose-500">*</span></label>
+<input type="text" id="rusak_nama" placeholder="Ketik nama barang..." class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-500/20" required>
+</div>
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Jumlah Barang Rusak <span class="text-rose-500">*</span></label>
+<input type="number" id="rusak_jumlah" placeholder="" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-500/20" required>
+</div>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Satuan <span class="text-rose-500">*</span></label>
+${satuanOptionsHTML.replace('<select class="', '<select id="rusak_satuan" class="')}
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Lokasi Barang Rusak <span class="text-rose-500">*</span></label>
+<input type="text" id="rusak_lokasi" placeholder="" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-500/20" required>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Deskripsi Kerusakan <span class="text-rose-500">*</span></label>
+<textarea id="rusak_deskripsi" placeholder="" rows="3" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-rose-500/20" required></textarea>
+</div>
+
+${renderUploadSection('foto_rusak', 'Unggah Foto Kerusakan (Maks. 5 File)', true)}
+<button type="button" onclick="submitLaporanRusak()" id="btnSubmitRusak" class="tap-scale w-full py-4 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-4">Kirim Laporan</button>
+</div>
+</div>`; 
+}
+  
 function renderFormPeminjaman(container) {
 const isAdmin = currentUser && currentUser.role === 'admin';
 const isLaboran = currentUser && currentUser.role === 'laboran';
