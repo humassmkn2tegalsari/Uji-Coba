@@ -605,12 +605,12 @@ lucide.createIcons();
 }, 300);
 }
 
-// ✅ PERUBAHAN: Ikon tab dashboard "Belanja Habis Pakai" dari 'gift' menjadi 'shopping-bag'
+// ✅ PERUBAHAN: Ikon tab dashboard "Input Belanja Habis Pakai" dari 'gift' menjadi 'shopping-bag'
 function renderDashboard(container) {
 container.innerHTML = `<div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4"><h2 class="text-lg font-black text-slate-800 flex items-center gap-2"><i data-lucide="layout-dashboard" class="w-5 h-5 text-indigo-500"></i> Dashboard Data</h2></div>
 <div class="flex flex-wrap gap-2 mb-6 p-2 bg-white/30 rounded-2xl overflow-x-auto">
 <button onclick="switchDashboardTab('inventaris')" id="tab-inventaris" class="tab-btn active flex items-center gap-2 whitespace-nowrap"><i data-lucide="package" class="w-4 h-4"></i> Inventaris</button>
-<button onclick="switchDashboardTab('bantuan')" id="tab-bantuan" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="shopping-bag" class="w-4 h-4"></i> Belanja Habis Pakai</button>
+<button onclick="switchDashboardTab('bantuan')" id="tab-bantuan" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="shopping-bag" class="w-4 h-4"></i> Input Belanja Habis Pakai</button>
 <button onclick="switchDashboardTab('rusak')" id="tab-rusak" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="triangle-alert" class="w-4 h-4"></i> Barang Rusak</button>
 <button onclick="switchDashboardTab('peminjaman')" id="tab-peminjaman" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="hand-platter" class="w-4 h-4"></i> Peminjaman</button>
 <button onclick="switchDashboardTab('pengeluaran')" id="tab-pengeluaran" class="tab-btn flex items-center gap-2 whitespace-nowrap"><i data-lucide="package-minus" class="w-4 h-4"></i> Pengeluaran</button>
