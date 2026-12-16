@@ -345,7 +345,7 @@ fields: [
 sheet: 'KIB-B',
 title: 'KIB-B Peralatan dan Mesin',
 icon: 'cog',
-uploadLabel: 'Unggah Foto Barang & Dokumen (BPKB/STNK) (Maks. 5 File)',
+uploadLabel: 'Unggah Foto Barang & Dokumen (Maks. 5 File)',
 fields: [
 { id: 'nama_barang', label: 'Nama Barang', type: 'text', required: true, searchable: true },
 { id: 'kode_barang', label: 'Kode Barang', type: 'text', required: true, readonly: true },
@@ -1125,7 +1125,7 @@ ${satuanOptionsHTML.replace('<select class="', '<select id="bnt_satuan" class="'
 <textarea id="bnt_keterangan" placeholder="" rows="2" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"></textarea>
 </div>
 
-${renderUploadSection('foto_barang_bantuan', 'Unggah Foto Barang (Maks. 5 File)', true)}
+${renderUploadSection('foto_barang_bantuan', 'Unggah Foto Barang & Dokumen (Maks. 5 File)', true)}
 <button type="button" onclick="submitBantuan()" id="btnSubmitBantuan" class="tap-scale w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-4">Simpan Data</button>
 </div>
 </div>`; 
