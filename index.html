@@ -990,40 +990,87 @@ else { showToast("Gagal: " + result.message, "rose"); }
 } catch (err) { showToast("Gagal terhubung ke server!", "rose"); }
 finally { btn.disabled = false; btn.innerText = originalText; }
 }
+// ✅ PERUBAHAN: Form Inventaris Ruang dengan label/judul di atas setiap field (gaya form KIB)
 function renderFormInventarisRuang(container) {
-container.innerHTML = `<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="building-2" class="w-5 h-5 text-indigo-500"></i> Input Inventaris Ruang</h2>
+container.innerHTML = `
+<h2 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="building-2" class="w-5 h-5 text-indigo-500"></i> Input Inventaris Ruang</h2>
+<div class="glass-card p-6 rounded-2xl">
+<div class="flex items-center gap-2 mb-4 pb-4 border-b border-slate-100">
+<i data-lucide="building-2" class="w-5 h-5 text-indigo-500"></i>
+<h3 class="text-sm font-black text-slate-800">Formulir Inventaris Ruang</h3>
+<span class="ml-auto text-[9px] font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-full">📋 Lengkapi data inventaris</span>
+</div>
 <div class="space-y-4">
+
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Jenis <span class="text-rose-500">*</span></label>
 <select id="ruang_jenis" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
 <option value="Barang">Barang</option><option value="Bahan">Bahan</option><option value="Fasilitas">Fasilitas</option>
 </select>
+</div>
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Nama Barang <span class="text-rose-500">*</span></label>
 <div class="searchable-dropdown">
 <input type="text" id="ruang_nama" placeholder="Ketik nama barang..." class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required autocomplete="off">
 <div id="ruangNamaDropdown" class="dropdown-list"></div>
 </div>
 </div>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-<input type="text" id="ruang_kode" placeholder="Kode Lengkap" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
-<input type="text" id="ruang_merek" placeholder="Merek / Type" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
 </div>
+
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Kode Lengkap <span class="text-rose-500">*</span></label>
+<input type="text" id="ruang_kode" placeholder="" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
+</div>
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Merek / Type <span class="text-rose-500">*</span></label>
+<input type="text" id="ruang_merek" placeholder="" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
+</div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Sumber Dana <span class="text-rose-500">*</span></label>
 <select id="ruang_sumber" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
 <option value="BOS">BOS</option><option value="BPOPP">BPOPP</option><option value="PSM">PSM</option><option value="Lainnya">Lainnya</option>
 </select>
+</div>
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Kondisi <span class="text-rose-500">*</span></label>
 <select id="ruang_kondisi" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
 <option value="Baik" selected>Baik</option><option value="Rusak Ringan">Rusak Ringan</option><option value="Rusak Berat">Rusak Berat</option>
 </select>
 </div>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-<input type="number" id="ruang_jumlah" placeholder="Jumlah" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
-<div class="w-full">${satuanOptionsHTML.replace('<select class="', '<select id="ruang_satuan" class="')}</div>
 </div>
-<input type="text" id="ruang_lokasi" placeholder="Lokasi Penempatan" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
-<textarea id="ruang_keterangan" placeholder="Keterangan Tambahan" rows="2" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"></textarea>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Jumlah <span class="text-rose-500">*</span></label>
+<input type="number" id="ruang_jumlah" placeholder="" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
+</div>
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Satuan <span class="text-rose-500">*</span></label>
+${satuanOptionsHTML.replace('<select class="', '<select id="ruang_satuan" class="')}
+</div>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Lokasi Penempatan <span class="text-rose-500">*</span></label>
+<input type="text" id="ruang_lokasi" placeholder="" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" required>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] font-black text-slate-500 uppercase">Keterangan</label>
+<textarea id="ruang_keterangan" placeholder="" rows="2" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"></textarea>
+</div>
+
 <button type="button" onclick="submitInventarisRuang()" id="btnSubmitRuang" class="tap-scale w-full py-4 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg mt-4">Simpan Data</button>
+</div>
 </div>`;
 setTimeout(() => initSearchableDropdownRuang(), 100);
 }
+  
 function initSearchableDropdownRuang() {
 const input = document.getElementById('ruang_nama'); const dropdown = document.getElementById('ruangNamaDropdown'); const kodeInput = document.getElementById('ruang_kode');
 if (!input || !dropdown) return; if (kodeBarangData.length === 0) fetchKodeBarang();
